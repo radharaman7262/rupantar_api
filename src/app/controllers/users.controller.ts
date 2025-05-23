@@ -1,0 +1,52 @@
+import { before, controller, GET, POST, route } from "awilix-express";
+import { Request, Response } from "express";
+import BaseController from "./base.controller";
+import JWTHelper from "../helpers/jwt.helper";
+import verifyAuthorization from "../middlewares/verifyAuthorization";
+import VerifyTokenMiddleware from "../middlewares/verifyToken";
+
+@route("/api/users")
+export default class UsersController extends BaseController {
+  usersService: any;
+  appException: any;
+  response: any;
+  JWTHelper: any;
+  //verifyToken: any;
+
+  constructor(usersService, appException) {
+    super();
+
+    this.usersService = usersService;
+    this.appException = appException;
+    this.JWTHelper = new JWTHelper();
+  }
+
+  @route("/content/list")
+  // @before([verifyAuthorization, new VerifyTokenMiddleware().verifyToken])
+  @GET()
+  async getAllAsync(req: Request, res: Response): Promise<any> {
+    try {
+      const type = req.query.type as string;
+      const users = await this.usersService.getAllAsync(type);
+      return res.status(200).json({
+        isSuccess: true,
+        error: "",
+        data: users,
+      });
+    } catch (error) {
+      this.appException.handleException(error, res);
+    }
+  }
+
+  @route("/student_login")
+  @GET()
+  async student_login(req: Request, res: Response): Promise<any> {
+    try {
+      this.usersService.validateStudentLogin().then((data) => {
+        res.status(200).send(data);
+      });
+    } catch (error) {
+      this.appException.handleException(error, res);
+    }
+  }
+}

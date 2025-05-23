@@ -1,22 +1,21 @@
-import dotenv from "dotenv";
-dotenv.config();
-import config from "config";
-const { MongoClient } = require("mongodb");
-
 export default class DBConfig {
-	client: any;
-	uri: string;
-	/**
-	 * Connection URI. Update <username>, <password>, and <your-cluster-url> to reflect your cluster.
-	 * See https://docs.mongodb.com/ecosystem/drivers/node/ for more details
-	 */
+  config: any;
+  configMysql: any;
+  configStagingMysql: any;
+  configLMS: any;
 
-	constructor() {
-		try {
-			this.uri = config.get("connectionUri");
-			this.client = new MongoClient(this.uri);
-		} catch (error) {
-			console.log(error);
-		}
-	}
+  constructor() {
+    try {
+      // Staging server Mysql Database of Auroscholar
+      this.configStagingMysql = {
+        host: "202.66.175.32",
+        port: "3306",
+        user: "Vaibhav1",
+        password: "vaibhav@123",
+        database: "rupantar_staging",
+      };
+    } catch (error) {
+      console.log(error);
+    }
+  }
 }

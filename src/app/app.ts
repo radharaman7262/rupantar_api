@@ -1,3 +1,4 @@
+require("dotenv").config();
 import bodyParser from "body-parser";
 import compression from "compression";
 import swaggerJsdoc from "swagger-jsdoc";
@@ -6,93 +7,91 @@ import cors from "cors";
 import express from "express";
 import helmet from "helmet";
 import xss from "xss-clean";
+// import multer from "multer";
 import fileUpload from "express-fileupload";
 import { loadControllers, scopePerRequest } from "awilix-express";
 import path from "path";
-import rateLimit from "express-rate-limit";
-
-import mysql from "mysql2";
-import { getUsers } from "./repositories/user.repository";
-//------------------------------------------------------------------------
+import { rateLimit } from "express-rate-limit";
 
 export default class App {
-	appConfig: any;
-	swaggerOption: any;
-	swaggerDocs: any;
+  // storage = multer.diskStorage({
+  //   destination: function (req, file, cb) {
+  //     cb(null, "uploads/");
+  //   },
+  //   filename: function (req, file, cb) {
+  //     const uniqueSuffix =
+  //       Date.now() +
+  //       "-" +
+  //       Math.round(Math.random() * 1e9) +
+  //       path.extname(file.originalname);
+  //     cb(null, file.fieldname + "-" + uniqueSuffix);
+  //   },
+  // });
+  // upload = multer({ storage: this.storage });
+  appConfig: any;
+  constructor(appConfig) {
+    this.appConfig = appConfig;
+  }
 
-	constructor(appConfig) {
-		this.appConfig = appConfig;
-	}
+  swaggerOption = {
+    swaggerDefinition: (swaggerJsdoc.Options = {
+      info: {
+        version: "3.0.0",
+        title: "AuroScholar",
+        description: "API documentation",
+        contact: {
+          name: "Shajman ",
+        },
+        //servers: ["http://localhost:3000/"],
+      },
+    }),
+    // apis: ["index.js", "./routes/*.js"],
+    apis: [`${__dirname}/controllers/*.controller.ts`],
+  };
 
-	start(container, callback) {
-		const app = this._create(container);
-		const port = this.appConfig.port;
+  swaggerDocs = swaggerJsdoc(this.swaggerOption);
 
-		app.listen(port, callback(port));
-	}
+  start(container, callback) {
+    const app = this._create(container);
+    const port = this.appConfig.port;
 
-	_create(container) {
-		const app = express();
+    app.listen(port, callback(port));
+  }
 
-		// console.log(this.appConfig);
+  _create(container) {
+    const app = express();
 
-		this.swaggerOption = {
-			swaggerDefinition: (swaggerJsdoc.Options = {
-				info: {
-					version: this.appConfig.applicationVersion,
-					title: this.appConfig.applicationTitle,
-					description: this.appConfig.description,
-					contact: {
-						name: this.appConfig.developer,
-					},
-					servers: [this.appConfig.host],
-				},
-			}),
-			// apis: ["index.js", "./routes/*.js"],
-			apis: [`${__dirname}/controllers/*.controller.ts`],
-		};
+    app.use(express.json({ limit: "50mb" }));
+    app.use("/uploads", express.static("uploads"));
+    // app.use(this.upload.any());
+    app.use(fileUpload());
+    app.use(compression());
+    app.use(bodyParser.urlencoded({ extended: false }));
+    app.use(bodyParser.json());
+    app.use(
+      cors({
+        origin: "*",
+        methods: "GET,HEAD,PUT,PATCH,POST,DELETE",
+        "Access-Control-Allow-Headers": true,
+        "Access-Control-Allow-Credentials": true,
+      })
+    );
 
-		this.swaggerDocs = swaggerJsdoc(this.swaggerOption);
+    app.use(helmet());
+    //app.use(xss());
+    app.use("/rest-api", swaggerUi.serve, swaggerUi.setup(this.swaggerDocs));
+    app.use(scopePerRequest(container));
+    app.use(loadControllers("controllers/*.controller.ts", { cwd: __dirname }));
 
-		const limiter = rateLimit({
-			windowMs: this.appConfig.max_retry_time_limit, // 15 minutes
-			max: this.appConfig.max_retry_api, // Limit each IP to 100 requests per `window` (here, per 15 minutes)
-			message: this.appConfig.max_retry_limit_message,
-			standardHeaders: true, // Return rate limit info in the `RateLimit-*` headers
-			legacyHeaders: false, // Disable the `X-RateLimit-*` headers
-		});
+    app.use(this.limiter);
 
-		app.use(express.json({ limit: "50mb" }));
-		app.use("/uploads", express.static("uploads"));
-		// app.use(this.upload.any());
-		app.use(fileUpload());
-		app.use(compression());
-		app.use(bodyParser.urlencoded({ extended: false }));
-		app.use(bodyParser.json());
-		app.use(
-			cors({
-				origin: "*",
-				optionsSuccessStatus: 200,
-			})
-		);
-		app.use(helmet());
-		app.use(xss());
-		app.use(limiter);
-		app.use("/rest-api", swaggerUi.serve, swaggerUi.setup(this.swaggerDocs));
+    return app;
+  }
 
-		app.use(scopePerRequest(container));
-		app.use(loadControllers("controllers/*.controller.ts", { cwd: __dirname }));
-
-		//------------------------------------------------------------------------------------------------------------------------------------------
-		app.get("/data",async (req, res) => {
-		const data = await getUsers();
-		// console.log(data, "DataCheck");
-		// res.send(`<h1>Data Page</h1>
-		//   <p>${data[0]}</p>`);
-		console.log("abc     ",data);
-
-		});
-
-		return app;
-	}
+  limiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: 1000,
+    standardHeaders: true,
+    legacyHeaders: false,
+  });
 }

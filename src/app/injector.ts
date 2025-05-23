@@ -5,18 +5,9 @@ import AppConfig from "./configs/app.config";
 import DBConfig from "./configs/db.config";
 import Database from "./db/database";
 import ApplicationException from "./Exceptions/application.exception";
-
-// Models
-import UserModel from "./models/user.model";
-
-// Repositories
-import UserRepository from "./repositories/user.repository";
-
-// Services
-import UserService from "./services/user.services";
-
-// Helpers
-import CommonHelper from "./helpers/common.helper";
+import UsersService from "./services/users.services";
+import UsersRepository from "./repositories/users.repository";
+import UsersModel from "./models/users.model";
 
 export default class Injector {
   instance: any;
@@ -30,36 +21,29 @@ export default class Injector {
   }
 
   _createContainer() {
-    const container = createContainer({
-      injectionMode: InjectionMode.CLASSIC,
-    });
+    const container = createContainer({ injectionMode: InjectionMode.CLASSIC });
 
     container.register({
       app: asClass(App).singleton(),
 
       // Application Configuration
+
       appConfig: asClass(AppConfig).singleton(),
-
-      // Common Helper
-      commonHelper: asClass(CommonHelper).singleton(),
-
       // Database Configuration
       dbConfig: asClass(DBConfig).singleton(),
-
       // Database Object
       database: asClass(Database).singleton(),
-
       // Application Exception
       appException: asClass(ApplicationException).singleton(),
 
       // Repositories
-      userRepository: asClass(UserRepository).singleton(),
+      usersRepository: asClass(UsersRepository).singleton(),
 
       // Services
-      userService: asClass(UserService).singleton(),
+      usersService: asClass(UsersService).singleton(),
 
       // Models
-      userModel: asClass(UserModel).singleton(),
+      usersModel: asClass(UsersModel).singleton(),
     });
 
     return container;

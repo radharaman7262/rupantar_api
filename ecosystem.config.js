@@ -1,10 +1,10 @@
 module.exports = {
-	apps: [
-		{
-			name: "Activity Log Service",
-			scripts: {
-				start: "nodemon index.ts",
-			},
-		},
-	],
+  apps: [
+    {
+      name: "Auroscholar API",
+      scripts: {
+        start: "nodemon index.ts",
+      },
+    },
+  ],
 };
