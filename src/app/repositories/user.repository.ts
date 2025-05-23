@@ -1,6 +1,27 @@
 import CommonRepository from "./common.repository";
 import UserModel from "../models/user.model";
 
+//--------------------------------------------------------------
+import db from "../db/mysql";
+import { CLIENT_RENEG_LIMIT } from "tls";
+
+export function getUsers():any {
+ 	db.query("SELECT fullName FROM usermaster WHERE roleId > 9", (err, results) => {
+	// if(err)
+	    // console.log(err);
+	
+	console.log(results)
+	return results;
+})
+}
+
+// db.query('SELECT COUNT(*) FROM usermaster WHERE roleId > 9', (err, results) => {
+//     if (err) throw err;
+//     console.log(results);
+
+//     db.end(); 
+// });
+
 export default class UserRepository extends CommonRepository<UserModel> {
 	public db: any;
 
