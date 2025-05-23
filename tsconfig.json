@@ -1,0 +1,12 @@
+{
+   "compilerOptions": {
+      "experimentalDecorators": true,
+      "module": "commonjs",
+      "esModuleInterop": true,
+      "target": "es6",
+      "rootDir": "./",
+      "outDir": "./dist",
+      "moduleResolution": "node"
+    },
+    "lib": ["es2015"]
+  }

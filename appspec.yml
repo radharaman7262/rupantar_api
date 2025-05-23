@@ -1,0 +1,16 @@
+version: 0.0
+os: linux
+files:
+  - source: /
+    destination: /var/www/vhosts/auroscholar.org/httpdocs
+    overwrite: true
+hooks:
+  BeforeInstall:
+    - location: remove.sh
+  Install:
+    - location: stop_server.sh    
+      runas: root    
+  AfterInstall:
+    - location: permissions.sh
+      runas: root
+      timeout: 180
