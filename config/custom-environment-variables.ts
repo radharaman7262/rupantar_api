@@ -16,5 +16,5 @@ export default {
 	fcmApiKey: "FCM_API_KEY",
 	port: "PORT",
 	connectionUri: "CONNECTION_URI",
-	database: "database",
+	database: "DATABASE",
 };

@@ -11,6 +11,10 @@ import { loadControllers, scopePerRequest } from "awilix-express";
 import path from "path";
 import rateLimit from "express-rate-limit";
 
+import mysql from "mysql2";
+import { getUsers } from "./repositories/user.repository";
+//------------------------------------------------------------------------
+
 export default class App {
 	appConfig: any;
 	swaggerOption: any;
@@ -78,6 +82,16 @@ export default class App {
 
 		app.use(scopePerRequest(container));
 		app.use(loadControllers("controllers/*.controller.ts", { cwd: __dirname }));
+
+		//------------------------------------------------------------------------------------------------------------------------------------------
+		app.get("/data",async (req, res) => {
+		const data = await getUsers();
+		// console.log(data, "DataCheck");
+		// res.send(`<h1>Data Page</h1>
+		//   <p>${data[0]}</p>`);
+		console.log("abc     ",data);
+
+		});
 
 		return app;
 	}
