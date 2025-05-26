@@ -10,8 +10,23 @@ export default class UsersService extends BaseService {
     this.JWTHelper = new JWTHelper();
   }
 
-  async getAllAsync(type: string) {
-    return await this.usersRepository.getContent(type);
+  async getAllAsync(type: string, page: string) {
+    // return await this.usersRepository.getContent(type);
+    const a = await this.usersRepository.getContent(type,page);
+    
+    const imageURL = process.env.IMAGE_URL + a[0].imageUrl;
+    a[0].imageUrl = imageURL;
+    return a;
+    // return [a];
+  }
+  async getReachAsync(type: string) {
+    // return await this.usersRepository.getContent(type);
+    const a = await this.usersRepository.getReachContent(type);
+
+    // const imageURL = process.env.IMAGE_URL + a[0].imageUrl;
+    // a[0].imageUrl = imageURL;
+    return a;
+    // return [a];
   }
 
   // Validate all login data and make login
