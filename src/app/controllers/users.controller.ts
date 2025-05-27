@@ -35,7 +35,12 @@ export default class UsersController extends BaseController {
         data: users,
       });
     } catch (error) {
-      this.appException.handleException(error, res);
+      // this.appException.handleException(error, res);
+      res.status(400).json({
+        error:404,
+      isSuccess: false,
+      message:  'Data Not Found.',
+    });
     }
   }
 
@@ -44,7 +49,7 @@ export default class UsersController extends BaseController {
   async getReachAsync(req: Request, res: Response): Promise<any> {
     try {
       const type = "reach" as string;
-      console.log(type);
+      // console.log(type);
       // const page = req.query.page as string;
       const users = await this.usersService.getReachAsync(type);
       return res.status(200).json({
