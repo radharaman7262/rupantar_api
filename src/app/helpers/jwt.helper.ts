@@ -9,7 +9,7 @@ export default class JWTHelper {
       userdata,
       process.env.ACCESS_TOKEN_PRIVATE_KEY,
       {
-        expiresIn: process.env.ACCESS_TOKEN_TTL,
+        expiresIn: '1d',
       }
     );
 
@@ -17,7 +17,7 @@ export default class JWTHelper {
       userdata,
       process.env.REFRESH_TOKEN_PRIVATE_KEY,
       {
-        expiresIn: process.env.REFRESH_TOKEN_TTL,
+        expiresIn: '1d',
       }
     );
 
@@ -33,7 +33,7 @@ export default class JWTHelper {
       userdata,
       process.env.ACCESS_TOKEN_PRIVATE_KEY,
       {
-        expiresIn: process.env.ACCESS_TOKEN_TTL,
+        expiresIn: '1d',
       }
     );
 

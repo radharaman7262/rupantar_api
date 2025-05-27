@@ -13,7 +13,7 @@ export default class AppConfig {
 
   constructor() {
     this.environment = process.env.NODE_ENV;
-    this.port = process.env.PORT || 3011;
+    this.port = process.env.PORT || 3105; 
     this.access_token_private_key = process.env.ACCESS_TOKEN_PRIVATE_KEY;
     this.access_token_public_key = process.env.ACCESS_TOKEN_PUBLIC_KEY;
     this.refresh_token_private_key = process.env.REFRESH_TOKEN_PRIVATE_KEY;
