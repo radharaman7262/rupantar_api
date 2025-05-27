@@ -18,7 +18,7 @@ export default class UsersController extends BaseController {
 
     this.usersService = usersService;
     this.appException = appException;
-    this.JWTHelper = new JWTHelper();
+    //this.JWTHelper = new JWTHelper();
   }
 
   @route("/content/list")
@@ -27,7 +27,31 @@ export default class UsersController extends BaseController {
   async getAllAsync(req: Request, res: Response): Promise<any> {
     try {
       const type = req.query.type as string;
-      const users = await this.usersService.getAllAsync(type);
+      const page = req.query.page as string;
+      const users = await this.usersService.getAllAsync(type,page);
+      return res.status(200).json({
+        isSuccess: true,
+        error: "",
+        data: users,
+      });
+    } catch (error) {
+      // this.appException.handleException(error, res);
+      res.status(400).json({
+        error:404,
+      isSuccess: false,
+      message:  'Data Not Found.',
+    });
+    }
+  }
+
+  @route("/reach")
+  @GET()
+  async getReachAsync(req: Request, res: Response): Promise<any> {
+    try {
+      const type = "reach" as string;
+      // console.log(type);
+      // const page = req.query.page as string;
+      const users = await this.usersService.getReachAsync(type);
       return res.status(200).json({
         isSuccess: true,
         error: "",

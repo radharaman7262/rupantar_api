@@ -8,14 +8,50 @@ export default class UserRepository extends CommonRepository<UsersModel> {
     this.db = database;
   }
 
-  async getContent(type: string): Promise<any> {
+  async getContent(type: string, page: string): Promise<any> {
     try {
-      const TodayWinStudentDetails = `select * from content_master cm  where cm.types = '${type}'`;
+      let TodayWinStudentDetails=null;
+      if(page === 'home' && (type === 'carousel' || type === 'initiative' || type === 'woa' || type === 'lar') )
+        TodayWinStudentDetails = `select imageUrl,title,description,event from content_master cm  where cm.types = '${type}' AND cm.page = '${page}' `;
+      else if(page === undefined && type === undefined)
+        TodayWinStudentDetails = `select imageUrl,title,description,event from content_master `;
+      else if(page === 'home' && type === undefined)
+        TodayWinStudentDetails = `select imageUrl,title,description,event from content_master cm  where cm.page = '${page}' `;
+      // else if(page === undefined && (type === 'carousel' || type === 'initiative' || type === 'woa' || type === 'lar') )
+      //   throw new Error('No data found for the provided type/page.');
+
+        // TodayWinStudentDetails = `select imageUrl,title,description,event from content_master cm  where cm.page = '${page}' `;
+      else {
+      throw new Error('No data found for the provided type/page.');
+    }
+
+
+      // console.log(type)
+      // console.log(page)
+      // console.log(TodayWinStudentDetails)
+      
       return this.db.connectMysql().then(async (connection) => {
         return connection
           .execute(TodayWinStudentDetails)
           .then((TodayWinStudentDetailsResponse) => {
             return TodayWinStudentDetailsResponse[0];
+          });
+      });
+    } catch (error) {
+      console.log(error);
+      throw error;
+    }
+  }
+  
+  async getReachContent(type: string): Promise<any> {
+    try {
+      const ReachDetails = `select title,description from content_master cm WHERE cm.types = '${type}' `;
+      console.log(ReachDetails);
+      return this.db.connectMysql().then(async (connection) => {
+        return connection
+          .execute(ReachDetails)
+          .then((ReachDetails) => {
+            return ReachDetails[0];
           });
       });
     } catch (error) {
