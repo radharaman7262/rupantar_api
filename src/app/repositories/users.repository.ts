@@ -12,11 +12,11 @@ export default class UserRepository extends CommonRepository<UsersModel> {
     try {
       let TodayWinStudentDetails=null;
       if(page === 'home' && (type === 'carousel' || type === 'initiative' || type === 'woa' || type === 'lar') )
-        TodayWinStudentDetails = `select imageUrl,title,description,event from content_master cm  where cm.types = '${type}' AND cm.page = '${page}' `;
+        TodayWinStudentDetails = `select imageUrl,title,description,event,name from content_master cm  where cm.types = '${type}' AND cm.page = '${page}' `;
       else if(page === undefined && type === undefined)
-        TodayWinStudentDetails = `select imageUrl,title,description,event from content_master `;
+        TodayWinStudentDetails = `select imageUrl,title,description,event,name from content_master `;
       else if(page === 'home' && type === undefined)
-        TodayWinStudentDetails = `select imageUrl,title,description,event from content_master cm  where cm.page = '${page}' `;
+        TodayWinStudentDetails = `select imageUrl,title,description,event,name from content_master cm  where cm.page = '${page}' `;
       // else if(page === undefined && (type === 'carousel' || type === 'initiative' || type === 'woa' || type === 'lar') )
       //   throw new Error('No data found for the provided type/page.');
 
