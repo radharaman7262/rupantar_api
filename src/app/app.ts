@@ -12,6 +12,7 @@ import fileUpload from "express-fileupload";
 import { loadControllers, scopePerRequest } from "awilix-express";
 import path from "path";
 import { rateLimit } from "express-rate-limit";
+import fs from "fs";
 
 export default class App {
   // storage = multer.diskStorage({
@@ -76,6 +77,18 @@ export default class App {
         "Access-Control-Allow-Credentials": true,
       })
     );
+
+    app.get('/image/:imagename', (req, res) => {
+      const image = req.params.imagename;
+
+      const imagepath = path.resolve(`uploads/${image}`);
+
+      if(fs.existsSync(imagepath)) {
+        res.sendFile(imagepath);
+      }else{
+        res.status(404).send('No file found...');
+      }
+    });
 
     app.use(helmet());
     //app.use(xss());
