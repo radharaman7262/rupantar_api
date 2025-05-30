@@ -40,6 +40,32 @@ export default class UsersService extends BaseService {
     // return [a];
   }
 
+  async postContactAsync(first_name: string, last_name: string, email: string, phone: string, message: string) {
+    
+    const full_name = `${first_name} ${last_name}`;
+
+    const phone_regex = /^[6-9]\d{9}$/;
+    if(!phone_regex.test(phone)){
+      throw new Error("Invalid phone number format.")
+    }
+
+    const email_regex = /^[a-z][a-zA-Z0-9._]+@[a-zA-Z0-9]+\.[a-zA-Z]{2,}$/;
+    if(!email_regex.test(email)){
+      throw new Error("Invalid email format.")
+    }
+
+
+    if(!first_name || !last_name || !email || !phone || !message)
+    { 
+      console.error('All fields are mandatory') 
+      throw new Error('All fields are mandatory')
+    }
+    
+    // else
+      return await this.usersRepository.postContactForm(full_name, email, phone, message);
+
+  }
+
   // Validate all login data and make login
   async validateStudentLogin(): Promise<any> {
     const { accessToken, refreshToken } = await this.JWTHelper.generateToken({

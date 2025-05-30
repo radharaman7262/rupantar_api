@@ -59,4 +59,19 @@ export default class UserRepository extends CommonRepository<UsersModel> {
       throw error;
     }
   }
+  async postContactForm(full_name: string, email: string, phone: string, message: string): Promise<any> {
+    try {
+      const ContactDetails = `INSERT INTO contact_master (full_name,email,phone,message) VALUES (?,?,?,?) `;
+      return this.db.connectMysql().then(async (connection) => {
+        return connection
+        .execute(ContactDetails,[full_name,email,phone,message])
+        .then((ContactDetails) => {
+            return ContactDetails
+          });
+      });
+    } catch (error) {
+      console.log(error);
+      throw error;
+    }
+  }
 }
