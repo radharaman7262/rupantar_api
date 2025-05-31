@@ -36,11 +36,11 @@ export default class UsersController extends BaseController {
       });
     } catch (error) {
       // this.appException.handleException(error, res);
-      res.status(400).json({
+        res.status(400).json({
         error:404,
-      isSuccess: false,
-      message:  'Data Not Found.',
-    });
+        isSuccess: false,
+        message:  'Data Not Found.',
+      });
     }
   }
 
@@ -49,8 +49,6 @@ export default class UsersController extends BaseController {
   async getReachAsync(req: Request, res: Response): Promise<any> {
     try {
       const type = "reach" as string;
-      // console.log(type);
-      // const page = req.query.page as string;
       const users = await this.usersService.getReachAsync(type);
       return res.status(200).json({
         isSuccess: true,
@@ -59,6 +57,27 @@ export default class UsersController extends BaseController {
       });
     } catch (error) {
       this.appException.handleException(error, res);
+    }
+  }
+
+  @route("/contact")
+  @POST()
+  async postContactAsync(req: Request, res: Response): Promise<any> {
+    try {
+      const {first_name, last_name, email, phone, message} = req.body;
+      const contactForm = await this.usersService.postContactAsync(first_name, last_name, email, phone, message);
+      return res.status(200).json({
+        isSuccess: true,
+        error: "",
+        data: contactForm,
+        message:  'Form submitted successfully.',
+      });
+    } catch (error) {
+        res.status(400).json({
+        error:404,
+        isSuccess: false,
+        message: error.message || 'Form not submitted successfully.',
+      });
     }
   }
 

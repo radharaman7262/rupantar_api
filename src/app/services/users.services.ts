@@ -31,13 +31,33 @@ export default class UsersService extends BaseService {
     }
   }
   async getReachAsync(type: string) {
-    // return await this.usersRepository.getContent(type);
     const a = await this.usersRepository.getReachContent(type);
 
-    // const imageURL = process.env.IMAGE_URL + a[0].imageUrl;
-    // a[0].imageUrl = imageURL;
     return a;
-    // return [a];
+  }
+
+  async postContactAsync(first_name: string, last_name: string, email: string, phone: string, message: string) {
+    
+    const full_name = `${first_name} ${last_name}`;
+
+    const phone_regex = /^[6-9]\d{9}$/;
+    if(!phone_regex.test(phone)){
+      throw new Error("Invalid phone number format.")
+    }
+
+    const email_regex = /^[a-z][a-zA-Z0-9._]+@[a-zA-Z0-9]+\.[a-zA-Z]{2,}$/;
+    if(!email_regex.test(email)){
+      throw new Error("Invalid email format.")
+    }
+
+
+    if(!first_name || !last_name || !email || !phone || !message)
+    {
+      throw new Error('All fields are mandatory')
+    }
+    
+      return await this.usersRepository.postContactForm(full_name, email, phone, message);
+
   }
 
   // Validate all login data and make login
