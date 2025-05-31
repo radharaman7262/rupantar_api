@@ -31,13 +31,9 @@ export default class UsersService extends BaseService {
     }
   }
   async getReachAsync(type: string) {
-    // return await this.usersRepository.getContent(type);
     const a = await this.usersRepository.getReachContent(type);
 
-    // const imageURL = process.env.IMAGE_URL + a[0].imageUrl;
-    // a[0].imageUrl = imageURL;
     return a;
-    // return [a];
   }
 
   async postContactAsync(first_name: string, last_name: string, email: string, phone: string, message: string) {
@@ -56,12 +52,10 @@ export default class UsersService extends BaseService {
 
 
     if(!first_name || !last_name || !email || !phone || !message)
-    { 
-      console.error('All fields are mandatory') 
+    {
       throw new Error('All fields are mandatory')
     }
     
-    // else
       return await this.usersRepository.postContactForm(full_name, email, phone, message);
 
   }
