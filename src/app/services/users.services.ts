@@ -1,5 +1,6 @@
 import BaseService from "./base.service";
 import JWTHelper from "../helpers/jwt.helper";
+import bcrypt from "bcrypt";
 import { error } from "console";
 
 export default class UsersService extends BaseService {
@@ -60,6 +61,40 @@ export default class UsersService extends BaseService {
 
   }
 
+
+  //----------------------------------------------------------------------------------  
+  async postLoginAsync(username: string, password: string) {    
+    
+    if(!username || !password){
+      throw new Error('Username and password are required.')
+    }
+
+    // bcrypt.genSalt(10, function(err, salt){
+    //   bcrypt.hash(password, salt, function(err, hash){
+    //     console.log(hash);
+    //   })
+    // })       
+    
+    const admin = await this.usersRepository.postLoggedIn(username, password);
+    
+    const rows = admin[0];
+    if (!rows || rows.length === 0) {
+      throw new Error("User not found");
+    }
+
+    const hashedPassword = String(rows[0].message)
+
+    const isMatch = await bcrypt.compare(password,hashedPassword);
+    
+    if (!isMatch) {
+      throw new Error('Invalid credentials');
+    }
+    else{
+      return admin;
+    }
+  }
+    //----------------------------------------------------------------------------------  
+    
   // Validate all login data and make login
   async validateStudentLogin(): Promise<any> {
     const { accessToken, refreshToken } = await this.JWTHelper.generateToken({
@@ -71,4 +106,5 @@ export default class UsersService extends BaseService {
       refreshToken: refreshToken,
     };
   }
+  
 }

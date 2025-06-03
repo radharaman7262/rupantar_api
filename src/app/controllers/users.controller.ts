@@ -39,7 +39,7 @@ export default class UsersController extends BaseController {
         res.status(400).json({
         error:404,
         isSuccess: false,
-        message:  'Data Not Found.',
+        message:  error.message || 'Data Not Found.',
       });
     }
   }
@@ -81,6 +81,37 @@ export default class UsersController extends BaseController {
     }
   }
 
+  //----------------------------------------------------------------------------------
+  @route("/login")
+  @POST()
+  async postLoginAsync(req: Request, res: Response): Promise<any> {
+    try {
+      const {username, password} = req.body;
+      // console.log(username,password);
+      const loggedIn = await this.usersService.postLoginAsync(username, password);
+
+      if (!loggedIn) {
+        return res.status(401).json({
+        isSuccess: false,
+        error: "Invalid credentials.",
+        data: null,
+      });
+      }
+      return res.status(200).json({
+        isSuccess: true,
+        error: "",
+        // data: loggedIn,
+        message:  'Logged in successfully.',
+      });
+    } catch (error) {
+      res.status(400).json({
+        error:400,
+        isSuccess: false,
+        message: error.message || 'Something went wrong.',
+      });
+    }
+  }
+  //----------------------------------------------------------------------------------
   @route("/student_login")
   @GET()
   async student_login(req: Request, res: Response): Promise<any> {
