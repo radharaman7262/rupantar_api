@@ -13,22 +13,19 @@ export default class UserRepository extends CommonRepository<UsersModel> {
       let TodayWinStudentDetails=null;
       if(page === 'home' && (type === 'carousel' || type === 'initiative' || type === 'woa' || type === 'lar') )
         TodayWinStudentDetails = `select imageUrl,title,description,event,name from content_master cm  where cm.types = '${type}' AND cm.page = '${page}' `;
+      else if(page === 'about' && (type === 'carousel' || type === 'roots' || type === 'mission' || type === 'five_bold_goals' || type === 'how_we_work' || type === 'woa'  ) )
+        TodayWinStudentDetails = `select imageUrl,title,description,name,videoUrl from content_master cm  where cm.types = '${type}' AND cm.page = '${page}' `;
       else if(page === undefined && type === undefined)
-        TodayWinStudentDetails = `select imageUrl,title,description,event,name from content_master `;
+        TodayWinStudentDetails = `select imageUrl,title,description,event,name,videoUrl from content_master `;
       else if(page === 'home' && type === undefined)
         TodayWinStudentDetails = `select imageUrl,title,description,event,name from content_master cm  where cm.page = '${page}' `;
-      // else if(page === undefined && (type === 'carousel' || type === 'initiative' || type === 'woa' || type === 'lar') )
-      //   throw new Error('No data found for the provided type/page.');
+      else if(page === 'about' && type === undefined)
+        TodayWinStudentDetails = `select imageUrl,title,description,event,name,videoUrl from content_master cm  where cm.page = '${page}' `;
 
-        // TodayWinStudentDetails = `select imageUrl,title,description,event from content_master cm  where cm.page = '${page}' `;
       else {
       throw new Error('No data found for the provided type/page.');
     }
 
-
-      // console.log(type)
-      // console.log(page)
-      // console.log(TodayWinStudentDetails)
       
       return this.db.connectMysql().then(async (connection) => {
         return connection
@@ -38,7 +35,6 @@ export default class UserRepository extends CommonRepository<UsersModel> {
           });
       });
     } catch (error) {
-      console.log(error);
       throw error;
     }
   }
@@ -55,7 +51,6 @@ export default class UserRepository extends CommonRepository<UsersModel> {
           });
       });
     } catch (error) {
-      console.log(error);
       throw error;
     }
   }
@@ -70,8 +65,24 @@ export default class UserRepository extends CommonRepository<UsersModel> {
           });
       });
     } catch (error) {
-      console.log(error);
       throw error;
     }
   }
+
+  
+ 
+  async postLoggedIn(username: string, password: string): Promise<any> {
+    try {
+      const loginDetails = `SELECT username, message FROM contact_master WHERE username = ? `;
+      return this.db.connectMysql().then(async (connection) => {
+        return connection.execute(loginDetails,[username]).then((loginDetails) => {
+          return loginDetails
+        });
+      });
+    
+    } catch (error) {
+      throw error;
+    }
+  }
+
 }
