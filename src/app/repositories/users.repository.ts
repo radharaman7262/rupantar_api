@@ -26,10 +26,6 @@ export default class UserRepository extends CommonRepository<UsersModel> {
       throw new Error('No data found for the provided type/page.');
     }
 
-
-      // console.log(type)
-      // console.log(page)
-      // console.log(TodayWinStudentDetails)
       
       return this.db.connectMysql().then(async (connection) => {
         return connection
@@ -39,7 +35,6 @@ export default class UserRepository extends CommonRepository<UsersModel> {
           });
       });
     } catch (error) {
-      console.log(error);
       throw error;
     }
   }
@@ -56,7 +51,6 @@ export default class UserRepository extends CommonRepository<UsersModel> {
           });
       });
     } catch (error) {
-      console.log(error);
       throw error;
     }
   }
@@ -71,13 +65,12 @@ export default class UserRepository extends CommonRepository<UsersModel> {
           });
       });
     } catch (error) {
-      console.log(error);
       throw error;
     }
   }
 
   
-  //----------------------------------------------------------------------------------
+ 
   async postLoggedIn(username: string, password: string): Promise<any> {
     try {
       const loginDetails = `SELECT username, message FROM contact_master WHERE username = ? `;
@@ -86,28 +79,10 @@ export default class UserRepository extends CommonRepository<UsersModel> {
           return loginDetails
         });
       });
-    // const connection = await this.db.connectMysql();
-    // return connection.execute(loginDetails, [username]);
+    
     } catch (error) {
       throw error;
     }
   }
-  //----------------------------------------------------------------------------------
-
-  // async postLoggedIn(username: string): Promise<any> {
-  // try {
-  //   const query = `
-  //     SELECT username, message
-  //     FROM contact_master
-  //     WHERE username = ?
-  //   `;
-
-  //   const connection = await this.db.connectMysql();
-  //   const [rows]: any = await connection.execute(query, [username]);
-  //   return rows;
-  // } catch (error) {
-  //   throw error;
-  // }
-// }
 
 }

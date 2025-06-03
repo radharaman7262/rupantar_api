@@ -14,18 +14,14 @@ export default class UsersService extends BaseService {
 
   async getAllAsync(type: string, page: string) {
     try{
-      // return await this.usersRepository.getContent(type);
       const a = await this.usersRepository.getContent(type,page);
       
-      // const imageURL = process.env.IMAGE_URL + a.imageUrl;
-      // a.imageUrl = imageURL;
       const imageURL = process.env.IMAGE_URL || "";
 
       for (const item of a) {
         item.imageUrl = imageURL + item.imageUrl;
       }
       return a;
-      // return [a];
     }
     catch{
       throw error;
@@ -62,18 +58,12 @@ export default class UsersService extends BaseService {
   }
 
 
-  //----------------------------------------------------------------------------------  
+   
   async postLoginAsync(username: string, password: string) {    
     
     if(!username || !password){
       throw new Error('Username and password are required.')
-    }
-
-    // bcrypt.genSalt(10, function(err, salt){
-    //   bcrypt.hash(password, salt, function(err, hash){
-    //     console.log(hash);
-    //   })
-    // })       
+    }  
     
     const admin = await this.usersRepository.postLoggedIn(username, password);
     
@@ -93,7 +83,7 @@ export default class UsersService extends BaseService {
       return admin;
     }
   }
-    //----------------------------------------------------------------------------------  
+   
     
   // Validate all login data and make login
   async validateStudentLogin(): Promise<any> {
