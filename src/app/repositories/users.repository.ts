@@ -11,14 +11,14 @@ export default class UserRepository extends CommonRepository<UsersModel> {
   async getContent(type: string, page: string): Promise<any> {
     try {
       let TodayWinStudentDetails=null;
-      if(page === 'home' && (type === 'carousel' || type === 'initiative' || type === 'woa' || type === 'lar') )
-        TodayWinStudentDetails = `select imageUrl,title,description,event,name from content_master cm  where cm.types = '${type}' AND cm.page = '${page}' `;
+      if(page === 'home' && (type === 'carousel' || type === 'initiative' || type === 'woa' || type === 'lar' || type === 'about') )
+        TodayWinStudentDetails = `select imageUrl,title,description,event,name,videoUrl from content_master cm  where cm.types = '${type}' AND cm.page = '${page}' `;
       else if(page === 'about' && (type === 'carousel' || type === 'roots' || type === 'mission' || type === 'five_bold_goals' || type === 'how_we_work' || type === 'woa'  ) )
         TodayWinStudentDetails = `select imageUrl,title,description,name,videoUrl from content_master cm  where cm.types = '${type}' AND cm.page = '${page}' `;
       else if(page === undefined && type === undefined)
         TodayWinStudentDetails = `select imageUrl,title,description,event,name,videoUrl from content_master `;
       else if(page === 'home' && type === undefined)
-        TodayWinStudentDetails = `select imageUrl,title,description,event,name from content_master cm  where cm.page = '${page}' `;
+        TodayWinStudentDetails = `select imageUrl,title,description,event,name,videoUrl from content_master cm  where cm.page = '${page}' `;
       else if(page === 'about' && type === undefined)
         TodayWinStudentDetails = `select imageUrl,title,description,event,name,videoUrl from content_master cm  where cm.page = '${page}' `;
 
@@ -77,6 +77,64 @@ export default class UserRepository extends CommonRepository<UsersModel> {
       return this.db.connectMysql().then(async (connection) => {
         return connection.execute(loginDetails,[username]).then((loginDetails) => {
           return loginDetails
+        });
+      });
+    
+    } catch (error) {
+      throw error;
+    }
+  }
+  async postAddContent(data: any): Promise<any> {
+    try {
+      const {type, page, imageUrl, title, description, name, event, videoUrl,stats} = data;
+      let values;
+      let addData;
+      switch (data.page) {
+        case 'home':
+          switch (data.type) {
+            case 'carousel':
+              addData = `INSERT INTO content_master (types, page, imageUrl, title, description, createdBy,updatedBy) VALUES (?,?,?,?,?,1,1) `;
+              values = [type, page, imageUrl, title, description]
+              break;
+              
+            case 'about':
+              addData = `INSERT INTO content_master (types, page, title, description, videoUrl, createdBy,updatedBy) VALUES (?,?,?,?,?,1,1) `;
+              values = [type, page, title, description, videoUrl]              
+              break;
+            
+            case 'initiative':
+              addData = `INSERT INTO content_master (types, page, title, description, imageUrl, createdBy,updatedBy) VALUES (?,?,?,?,?,1,1) `;
+              values = [type, page, title, description, imageUrl]              
+              break;
+                
+            case 'reach':
+              addData = `INSERT INTO stats_master (types, stats, description) VALUES (?,?,?) `;
+              values = [type, stats, description]     
+              break;
+          
+            case 'woa':
+              addData = `INSERT INTO content_master (types, page, name, title, description, imageUrl, createdBy,updatedBy) VALUES (?,?,?,?,?,?,1,1) `;
+              values = [type, page, name, title, description, imageUrl]                
+              break;
+              
+            case 'lar':
+              addData = `INSERT INTO content_master (types, page, event, title, description, imageUrl, createdBy,updatedBy) VALUES (?,?,?,?,?,?,1,1) `;
+              values = [type, page, event, title, description, imageUrl]                
+              break;
+          
+            default:
+              break;
+          }
+          
+          break;
+      
+        default:
+          break;
+      }
+      
+      return this.db.connectMysql().then(async (connection) => {
+        return connection.execute(addData,values).then((addData) => {
+          return addData[0]
         });
       });
     

@@ -55,10 +55,8 @@ export default class UsersService extends BaseService {
     
       return await this.usersRepository.postContactForm(full_name, email, phone, message);
 
-  }
-
-
-   
+  }  
+  
   async postLoginAsync(username: string, password: string) {    
     
     if(!username || !password){
@@ -71,19 +69,34 @@ export default class UsersService extends BaseService {
     if (!rows || rows.length === 0) {
       throw new Error("User not found");
     }
-
+    
     const hashedPassword = String(rows[0].message)
-
+    
     const isMatch = await bcrypt.compare(password,hashedPassword);
     
     if (!isMatch) {
       throw new Error('Invalid credentials');
     }
-    else{
-      return admin;
+      
+      const tokenPayload = {
+        id: rows[0].id || '1',
+        username: rows[0].username,
+      };
+      
+      const { accessToken } = await this.JWTHelper.generateToken(tokenPayload);
+      
+      return {
+        accessToken,
+        username: rows[0].username,
+      };
+      
     }
-  }
-   
+    
+    async postAddContentAsync(data : any) {
+
+      return await this.usersRepository.postAddContent(data);
+  
+    }
     
   // Validate all login data and make login
   async validateStudentLogin(): Promise<any> {

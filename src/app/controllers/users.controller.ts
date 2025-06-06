@@ -1,9 +1,12 @@
 import { before, controller, GET, POST, route } from "awilix-express";
 import { Request, Response } from "express";
 import BaseController from "./base.controller";
+import multer from 'multer';
 import JWTHelper from "../helpers/jwt.helper";
 import verifyAuthorization from "../middlewares/verifyAuthorization";
 import VerifyTokenMiddleware from "../middlewares/verifyToken";
+import App from "../app";
+import { upload } from "../app"; 
 
 @route("/api/users")
 export default class UsersController extends BaseController {
@@ -87,7 +90,6 @@ export default class UsersController extends BaseController {
   async postLoginAsync(req: Request, res: Response): Promise<any> {
     try {
       const {username, password} = req.body;
-      // console.log(username,password);
       const loggedIn = await this.usersService.postLoginAsync(username, password);
 
       if (!loggedIn) {
@@ -100,7 +102,9 @@ export default class UsersController extends BaseController {
       return res.status(200).json({
         isSuccess: true,
         error: "",
-        // data: loggedIn,
+        data: {
+        accessToken: loggedIn.accessToken,
+      },
         message:  'Logged in successfully.',
       });
     } catch (error) {
@@ -112,6 +116,32 @@ export default class UsersController extends BaseController {
     }
   }
   //----------------------------------------------------------------------------------
+  @route("/add-content")
+  @before([upload.single("image"),verifyAuthorization, new VerifyTokenMiddleware().verifyToken])
+  @POST()
+  async postAddContentAsync(req: Request & { file?: Express.Multer.File }, res: Response): Promise<any> {
+    try {
+      // const image = req.files.path;
+      const {type, page, title, description, name, event, videoUrl,stats} = req.body;
+      const image =  req.file ? `uploads/${req.file.filename}` : null;
+      const data = {type, page, imageUrl : image, title, description, name, event, videoUrl,stats};
+      const result = await this.usersService.postAddContentAsync(data);
+
+      return res.status(200).json({
+        isSuccess: true,
+        error: "",
+        message:  'Data added successfully.',
+      });
+    } catch (error) {
+      // this.appException.handleException(error, res);
+      res.status(400).json({
+        error:400,
+        isSuccess: false,
+        message: error.message || 'Something went wrong.',
+      });
+    }
+  }
+ 
   @route("/student_login")
   @GET()
   async student_login(req: Request, res: Response): Promise<any> {
