@@ -7,28 +7,28 @@ import cors from "cors";
 import express from "express";
 import helmet from "helmet";
 import xss from "xss-clean";
-// import multer from "multer";
+import multer from "multer";
 import fileUpload from "express-fileupload";
 import { loadControllers, scopePerRequest } from "awilix-express";
 import path from "path";
 import { rateLimit } from "express-rate-limit";
 import fs from "fs";
 
+export const storage = multer.diskStorage({
+  destination: function (req, file, cb) {
+    cb(null, "uploads/");
+  },
+  filename: function (req, file, cb) {
+    const uniqueSuffix =
+      Date.now() +
+      "-" +
+      Math.round(Math.random() * 1e9) +
+      path.extname(file.originalname);
+    cb(null, file.fieldname + "-" + uniqueSuffix);
+  },
+});
+export const upload = multer({ storage: storage });
 export default class App {
-  // storage = multer.diskStorage({
-  //   destination: function (req, file, cb) {
-  //     cb(null, "uploads/");
-  //   },
-  //   filename: function (req, file, cb) {
-  //     const uniqueSuffix =
-  //       Date.now() +
-  //       "-" +
-  //       Math.round(Math.random() * 1e9) +
-  //       path.extname(file.originalname);
-  //     cb(null, file.fieldname + "-" + uniqueSuffix);
-  //   },
-  // });
-  // upload = multer({ storage: this.storage });
   appConfig: any;
   constructor(appConfig) {
     this.appConfig = appConfig;
@@ -65,7 +65,8 @@ export default class App {
     app.use(express.json({ limit: "50mb" }));
     app.use("/uploads", express.static(path.resolve("uploads")));
     // app.use(this.upload.any());
-    app.use(fileUpload());
+    // app.use(multer().single('image'));
+    // app.use(fileUpload());
     app.use(compression());
     app.use(bodyParser.urlencoded({ extended: false }));
     app.use(bodyParser.json());
