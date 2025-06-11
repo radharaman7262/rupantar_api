@@ -165,14 +165,14 @@ export default class UsersController extends BaseController {
     }
   }
 
-  @route("/delete-content/:type/:id/:status")
+  @route("/delete-content/:type/:id")
   @before([verifyAuthorization, new VerifyTokenMiddleware().verifyToken])
   @PATCH()
   async deleteContentAsync(req: Request, res: Response): Promise<any> {
     try {
       const id = req.params.id as string;
       const type = req.params.type as string;
-      const status = req.params.status as string;
+      const { status } = req.body;
       const users = await this.usersService.deleteContentAsync(type,id,status);
       return res.status(200).json({
         isSuccess: true,
