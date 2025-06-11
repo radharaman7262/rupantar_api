@@ -1,4 +1,4 @@
-import { before, controller, GET, POST, route } from "awilix-express";
+import { before, controller, DELETE, GET, PATCH, POST, route } from "awilix-express";
 import { Request, Response } from "express";
 import BaseController from "./base.controller";
 import multer from 'multer';
@@ -138,6 +138,52 @@ export default class UsersController extends BaseController {
         error:400,
         isSuccess: false,
         message: error.message || 'Something went wrong.',
+      });
+    }
+  }
+
+  @route("/get-content")
+  @before([verifyAuthorization, new VerifyTokenMiddleware().verifyToken])
+  @GET()
+  async getAdminContentAsync(req: Request, res: Response): Promise<any> {
+    try {
+      const type = req.query.type as string;
+      const page = req.query.page as string;
+      const users = await this.usersService.getAdminContentAsync(type,page);
+      return res.status(200).json({
+        isSuccess: true,
+        error: "",
+        data: users,
+      });
+    } catch (error) {
+      // this.appException.handleException(error, res);
+        res.status(404).json({
+        error:404,
+        isSuccess: false,
+        message:  error.message || 'Data Not Found.',
+      });
+    }
+  }
+
+  @route("/delete-content/:type/:id/:status")
+  @before([verifyAuthorization, new VerifyTokenMiddleware().verifyToken])
+  @PATCH()
+  async deleteContentAsync(req: Request, res: Response): Promise<any> {
+    try {
+      const id = req.params.id as string;
+      const type = req.params.type as string;
+      const status = req.params.status as string;
+      const users = await this.usersService.deleteContentAsync(type,id,status);
+      return res.status(200).json({
+        isSuccess: true,
+        error: "",
+        data: users,
+      });
+    } catch (error) {
+        res.status(404).json({
+        error:404,
+        isSuccess: false,
+        message:  error.message || 'Data Not Found.',
       });
     }
   }

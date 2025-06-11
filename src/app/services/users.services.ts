@@ -94,10 +94,77 @@ export default class UsersService extends BaseService {
     
     async postAddContentAsync(data : any) {
 
-      return await this.usersRepository.postAddContent(data);
-  
+      const { type, page, title, description, name, event, videoUrl, stats, imageUrl } = data;
+      if (!type || !page) {
+        throw new Error("Missing required fields: type and page are mandatory.");
+      }
+
+      if (page  === "home" || page  === "about" || page  === "impact") {
+        if (type === "carousel") {
+          if (!imageUrl || !title || !description) {
+            throw new Error("Missing required fields for home/carousel: imageUrl, title, description");
+          }
+        }
+        else if (type === "about" || type === "roots" || type === "how_we_work" || type === "how_we_measure_impact") {
+          if (!title || !description || !videoUrl) {
+            throw new Error("Missing required fields");
+          }
+        }
+        else if (type === "initiative") {
+          if (!title || !description || !imageUrl) {
+            throw new Error("Missing required fields");
+          }
+        }
+        else if (type === "reach" || type === "impact") {
+          if (!stats || !description) {
+            throw new Error("Missing required fields");
+          }
+        }
+        else if (type === "woa") {
+          if (!name || !title || !description || !imageUrl) {
+            throw new Error("Missing required fields");
+          }
+        } 
+        else if (type === "lar" || type === "impact_blogs") {
+          if (!event || !title || !description || !imageUrl) {
+            throw new Error("Missing required fields");
+          }
+        }
+        else if (type === "mission" || type === "five_bold_goals") {
+          if (!title || !description) {
+            throw new Error(`Missing required fields`);
+          }
+        }
+      }
+      return await this.usersRepository.postAddContent(data);  
     }
     
+    async getAdminContentAsync(type: string, page: string) {
+      try{
+        const a = await this.usersRepository.getAdminContent(type,page);
+        
+        const imageURL = process.env.IMAGE_URL || "";
+
+        for (const item of a) {
+          item.imageUrl = imageURL + item.imageUrl;
+        }
+        return a;
+      }
+      catch{
+        throw error;
+      }
+    }
+
+    async deleteContentAsync(type: string, id: string, status: string) {
+      try{
+        return await this.usersRepository.deleteAdminContent(type,id,status);
+      }
+      catch{
+        throw error;
+      }
+  }
+
+
   // Validate all login data and make login
   async validateStudentLogin(): Promise<any> {
     const { accessToken, refreshToken } = await this.JWTHelper.generateToken({
