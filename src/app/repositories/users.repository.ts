@@ -15,11 +15,15 @@ export default class UserRepository extends CommonRepository<UsersModel> {
         TodayWinStudentDetails = `select imageUrl,title,description,event,name,videoUrl from content_master cm  where cm.types = '${type}' AND cm.page = '${page}' `;
       else if(page === 'about' && (type === 'carousel' || type === 'roots' || type === 'mission' || type === 'five_bold_goals' || type === 'how_we_work' || type === 'woa'  ) )
         TodayWinStudentDetails = `select imageUrl,title,description,name,videoUrl from content_master cm  where cm.types = '${type}' AND cm.page = '${page}' `;
+      else if(page === 'impact' && (type === 'carousel' || type === 'how_we_measure_impact' || type === 'woa' || type === 'impact_blogs') )
+        TodayWinStudentDetails = `select imageUrl,title,description,event,name,videoUrl from content_master cm  where cm.types = '${type}' AND cm.page = '${page}' `;
       else if(page === undefined && type === undefined)
         TodayWinStudentDetails = `select imageUrl,title,description,event,name,videoUrl from content_master `;
       else if(page === 'home' && type === undefined)
         TodayWinStudentDetails = `select imageUrl,title,description,event,name,videoUrl from content_master cm  where cm.page = '${page}' `;
       else if(page === 'about' && type === undefined)
+        TodayWinStudentDetails = `select imageUrl,title,description,event,name,videoUrl from content_master cm  where cm.page = '${page}' `;
+      else if(page === 'impact' && type === undefined)
         TodayWinStudentDetails = `select imageUrl,title,description,event,name,videoUrl from content_master cm  where cm.page = '${page}' `;
 
       else {
@@ -126,6 +130,82 @@ export default class UserRepository extends CommonRepository<UsersModel> {
               break;
           }
           
+          break;       
+
+        case 'about':
+          switch (data.type) {
+            case 'carousel':
+              addData = `INSERT INTO content_master (types, page, imageUrl, title, description, createdBy,updatedBy) VALUES (?,?,?,?,?,1,1) `;
+              values = [type, page, imageUrl, title, description]
+              break;
+              
+            case 'roots':
+              addData = `INSERT INTO content_master (types, page, title, description, videoUrl, createdBy,updatedBy) VALUES (?,?,?,?,?,1,1) `;
+              values = [type, page, title, description, videoUrl]              
+              break;
+            
+            case 'mission':
+              addData = `INSERT INTO content_master (types, page, title, description, createdBy,updatedBy) VALUES (?,?,?,?,1,1) `;
+              values = [type, page, title, description]              
+              break;
+                
+            case 'five_bold_goals':
+              addData = `INSERT INTO content_master (types, page, title, description, createdBy,updatedBy) VALUES (?,?,?,?,1,1) `;
+              values = [type, page, title, description]     
+              break;
+          
+            case 'how_we_work':
+              addData = `INSERT INTO content_master (types, page, title, description, videoUrl, createdBy,updatedBy) VALUES (?,?,?,?,?,1,1) `;
+              values = [type, page, title, description, videoUrl]                
+              break;
+              
+            case 'woa':
+              addData = `INSERT INTO content_master (types, page, name, title, description, imageUrl, createdBy,updatedBy) VALUES (?,?,?,?,?,?,1,1) `;
+              values = [type, page, name, title, description, imageUrl]                
+              break;
+          
+            default:
+              break;
+          }
+          
+          break;      
+
+        case 'impact':
+          switch (data.type) {
+            case 'carousel':
+              addData = `INSERT INTO content_master (types, page, imageUrl, title, description, createdBy,updatedBy) VALUES (?,?,?,?,?,1,1) `;
+              values = [type, page, imageUrl, title, description]
+              break;
+              
+            case 'reach':
+              addData = `INSERT INTO stats_master (types, stats, description) VALUES (?,?,?) `;
+              values = [type, stats, description]              
+              break;
+            
+            case 'impact':
+              addData = `INSERT INTO stats_master (types, stats, description) VALUES (?,?,?) `;
+              values = [type, stats, description]               
+              break;
+                
+            case 'how_we_measure_impact':
+              addData = `INSERT INTO content_master (types, page, title, description, videoUrl, createdBy,updatedBy) VALUES (?,?,?,?,?,1,1) `;
+              values = [type, page, title, description, videoUrl]     
+              break;
+          
+            case 'woa':
+              addData = `INSERT INTO content_master (types, page, name, title, description, imageUrl, createdBy,updatedBy) VALUES (?,?,?,?,?,?,1,1) `;
+              values = [type, page, name, title, description, imageUrl]                
+              break;
+              
+            case 'impact_blogs':
+              addData = `INSERT INTO content_master (types, page, event, title, description, imageUrl, createdBy,updatedBy) VALUES (?,?,?,?,?,?,1,1) `;
+              values = [type, page, event, title, description, imageUrl]                
+              break;
+          
+            default:
+              break;
+          }
+          
           break;
       
         default:
@@ -138,6 +218,79 @@ export default class UserRepository extends CommonRepository<UsersModel> {
         });
       });
     
+    } catch (error) {
+      throw error;
+    }
+  }
+
+    async getAdminContent(type: string, page: string): Promise<any> {
+    try {
+       let TodayWinStudentDetails=null;
+      if(page === 'home' && (type === 'carousel' || type === 'initiative' || type === 'woa' || type === 'lar' || type === 'about') )
+        TodayWinStudentDetails = `select imageUrl,title,description,event,name,videoUrl from content_master cm  where cm.types = '${type}' AND cm.page = '${page}' `;
+      else if(page === 'about' && (type === 'carousel' || type === 'roots' || type === 'mission' || type === 'five_bold_goals' || type === 'how_we_work' || type === 'woa'  ) )
+        TodayWinStudentDetails = `select imageUrl,title,description,name,videoUrl from content_master cm  where cm.types = '${type}' AND cm.page = '${page}' `;
+      else if(page === 'impact' && (type === 'carousel' || type === 'how_we_measure_impact' || type === 'woa' || type === 'impact_blogs') )
+        TodayWinStudentDetails = `select imageUrl,title,description,event,name,videoUrl from content_master cm  where cm.types = '${type}' AND cm.page = '${page}' `;
+      else if(page === undefined && type === undefined)
+        TodayWinStudentDetails = `select imageUrl,title,description,event,name,videoUrl from content_master `;
+      else if(page === 'home' && type === undefined)
+        TodayWinStudentDetails = `select imageUrl,title,description,event,name,videoUrl from content_master cm  where cm.page = '${page}' `;
+      else if(page === 'about' && type === undefined)
+        TodayWinStudentDetails = `select imageUrl,title,description,event,name,videoUrl from content_master cm  where cm.page = '${page}' `;
+      else if(page === 'impact' && type === undefined)
+        TodayWinStudentDetails = `select imageUrl,title,description,event,name,videoUrl from content_master cm  where cm.page = '${page}' `;
+
+      else {
+      throw new Error('No data found for the provided type/page.');
+    }
+      
+      return this.db.connectMysql().then(async (connection) => {
+        return connection
+          .execute(TodayWinStudentDetails)
+          .then((TodayWinStudentDetailsResponse) => {
+            return TodayWinStudentDetailsResponse[0];
+          });
+      });
+    } catch (error) {
+      throw error;
+    }
+  }
+  async deleteAdminContent(type: string, id: string, status: string): Promise<any> {
+    try {
+      let deleteById;
+      if (status == "0") {
+        if (type === "reach" || type === "impact") {
+          deleteById = `UPDATE stats_master SET status = 0 WHERE id = ? `;
+        }
+        else{
+          deleteById = `UPDATE content_master SET status = 0 WHERE id = ? `;
+        }
+      }
+      else if (status == "1") {
+        if (type === "reach" || type === "impact") {
+          deleteById = `UPDATE stats_master SET status = 1 WHERE id = ? `;
+        }
+        else{
+          deleteById = `UPDATE content_master SET status = 1 WHERE id = ? `;
+        }
+      }
+      else if (status == "2") {
+        if (type === "reach" || type === "impact") {
+          deleteById = `UPDATE stats_master SET status = 2 WHERE id = ? `;
+        }
+        else{
+          deleteById = `UPDATE content_master SET status = 2 WHERE id = ? `;
+        }
+      }     
+      
+      return this.db.connectMysql().then(async (connection) => {
+        return connection
+          .execute(deleteById,[id])
+          .then((deleteById) => {
+            return deleteById[0];
+          });
+      });
     } catch (error) {
       throw error;
     }
