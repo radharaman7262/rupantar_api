@@ -19,13 +19,9 @@ export default class UserRepository extends CommonRepository<UsersModel> {
         TodayWinStudentDetails = `select imageUrl,title,description,event,name,videoUrl from content_master cm  where cm.types = '${type}' AND cm.page = '${page}' `;
       else if(page === undefined && type === undefined)
         TodayWinStudentDetails = `select imageUrl,title,description,event,name,videoUrl from content_master `;
-      else if(page === 'home' && type === undefined)
+      else if((page === 'home' || page === 'about' || page === 'impact') && type === undefined)
         TodayWinStudentDetails = `select imageUrl,title,description,event,name,videoUrl from content_master cm  where cm.page = '${page}' `;
-      else if(page === 'about' && type === undefined)
-        TodayWinStudentDetails = `select imageUrl,title,description,event,name,videoUrl from content_master cm  where cm.page = '${page}' `;
-      else if(page === 'impact' && type === undefined)
-        TodayWinStudentDetails = `select imageUrl,title,description,event,name,videoUrl from content_master cm  where cm.page = '${page}' `;
-
+ 
       else {
       throw new Error('No data found for the provided type/page.');
     }
@@ -45,13 +41,26 @@ export default class UserRepository extends CommonRepository<UsersModel> {
   
   async getReachContent(type: string): Promise<any> {
     try {
-      const ReachDetails = `select title,description from content_master cm WHERE cm.types = '${type}' `;
-      console.log(ReachDetails);
+      const ReachDetails = `select stats,description from stats_master cm WHERE cm.types = '${type}' `;
       return this.db.connectMysql().then(async (connection) => {
         return connection
           .execute(ReachDetails)
           .then((ReachDetails) => {
             return ReachDetails[0];
+          });
+      });
+    } catch (error) {
+      throw error;
+    }
+  }
+  async getImpactContent(type: string): Promise<any> {
+    try {
+      const ImpactDetails = `select stats,description from stats_master cm WHERE cm.types = '${type}' `;
+      return this.db.connectMysql().then(async (connection) => {
+        return connection
+          .execute(ImpactDetails)
+          .then((ImpactDetails) => {
+            return ImpactDetails[0];
           });
       });
     } catch (error) {
@@ -234,13 +243,13 @@ export default class UserRepository extends CommonRepository<UsersModel> {
         TodayWinStudentDetails = `select imageUrl,title,description,event,name,videoUrl from content_master cm  where cm.types = '${type}' AND cm.page = '${page}' `;
       else if(page === undefined && type === undefined)
         TodayWinStudentDetails = `select imageUrl,title,description,event,name,videoUrl from content_master `;
-      else if(page === 'home' && type === undefined)
+      else if((page === 'home' || page === 'about' || page === 'impact') && type === undefined)
         TodayWinStudentDetails = `select imageUrl,title,description,event,name,videoUrl from content_master cm  where cm.page = '${page}' `;
-      else if(page === 'about' && type === undefined)
-        TodayWinStudentDetails = `select imageUrl,title,description,event,name,videoUrl from content_master cm  where cm.page = '${page}' `;
-      else if(page === 'impact' && type === undefined)
-        TodayWinStudentDetails = `select imageUrl,title,description,event,name,videoUrl from content_master cm  where cm.page = '${page}' `;
-
+      else if ((page === 'home' || page === 'impact') && type === 'reach') 
+        TodayWinStudentDetails = `select stats,description from stats_master cm WHERE cm.types = '${type}' `;
+      else if (page === 'impact' && type === 'impact') 
+        TodayWinStudentDetails = `select stats,description from stats_master cm WHERE cm.types = '${type}' `;
+     
       else {
       throw new Error('No data found for the provided type/page.');
     }
@@ -259,34 +268,16 @@ export default class UserRepository extends CommonRepository<UsersModel> {
   async deleteAdminContent(type: string, id: string, status: string): Promise<any> {
     try {
       let deleteById;
-      if (status == "0") {
         if (type === "reach" || type === "impact") {
-          deleteById = `UPDATE stats_master SET status = 0 WHERE id = ? `;
+          deleteById = `UPDATE stats_master SET status = ? WHERE id = ? `;
         }
         else{
-          deleteById = `UPDATE content_master SET status = 0 WHERE id = ? `;
+          deleteById = `UPDATE content_master SET status = ? WHERE id = ? `;
         }
-      }
-      else if (status == "1") {
-        if (type === "reach" || type === "impact") {
-          deleteById = `UPDATE stats_master SET status = 1 WHERE id = ? `;
-        }
-        else{
-          deleteById = `UPDATE content_master SET status = 1 WHERE id = ? `;
-        }
-      }
-      else if (status == "2") {
-        if (type === "reach" || type === "impact") {
-          deleteById = `UPDATE stats_master SET status = 2 WHERE id = ? `;
-        }
-        else{
-          deleteById = `UPDATE content_master SET status = 2 WHERE id = ? `;
-        }
-      }     
-      
+
       return this.db.connectMysql().then(async (connection) => {
         return connection
-          .execute(deleteById,[id])
+          .execute(deleteById,[status,id])
           .then((deleteById) => {
             return deleteById[0];
           });

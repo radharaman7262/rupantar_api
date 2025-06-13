@@ -32,6 +32,10 @@ export default class UsersService extends BaseService {
 
     return a;
   }
+  
+  async getImpactAsync(type: string) {
+    return await this.usersRepository.getImpactContent(type);
+  }
 
   async postContactAsync(first_name: string, last_name: string, email: string, phone: string, message: string) {
     
@@ -162,7 +166,7 @@ export default class UsersService extends BaseService {
       catch{
         throw error;
       }
-  }
+    }
 
 
   // Validate all login data and make login

@@ -62,6 +62,21 @@ export default class UsersController extends BaseController {
       this.appException.handleException(error, res);
     }
   }
+  @route("/impact")
+  @GET()
+  async getImpactAsync(req: Request, res: Response): Promise<any> {
+    try {
+      const type = "impact" as string;
+      const users = await this.usersService.getImpactAsync(type);
+      return res.status(200).json({
+        isSuccess: true,
+        error: "",
+        data: users,
+      });
+    } catch (error) {
+      this.appException.handleException(error, res);
+    }
+  }
 
   @route("/contact")
   @POST()
@@ -172,7 +187,18 @@ export default class UsersController extends BaseController {
     try {
       const id = req.params.id as string;
       const type = req.params.type as string;
-      const { status } = req.body;
+      enum statusEnum {
+        Inactive = "0",
+        Active = "1",
+        SoftDelete = "2"
+      }
+      const status = req.body.status as statusEnum;
+      if (!Object.values(statusEnum).includes(status)) {
+        return res.status(400).json({
+          isSuccess: false,
+          error: "Invalid status value",
+        });
+      }
       const users = await this.usersService.deleteContentAsync(type,id,status);
       return res.status(200).json({
         isSuccess: true,
