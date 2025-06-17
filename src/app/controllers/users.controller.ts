@@ -213,7 +213,63 @@ export default class UsersController extends BaseController {
       });
     }
   }
- 
+
+  @route("/content/:type/:id")
+  @before([verifyAuthorization, new VerifyTokenMiddleware().verifyToken])
+  @GET()
+  async getByIdAsync(req: Request, res: Response): Promise<any> {
+    try {
+      const type = req.params.type as string;
+      const id = req.params.id as string;
+      const users = await this.usersService.getByIdAsync(type,id);
+      return res.status(200).json({
+        isSuccess: true,
+        error: "",
+        data: users,
+      });
+    } catch (error) {
+      // this.appException.handleException(error, res);
+        res.status(404).json({
+        error:404,
+        isSuccess: false,
+        message:  error.message || 'Data Not Found.',
+      });
+    }
+  }
+  
+  @route("/edit-content/:type/:id")
+  @before([upload.single("image"),verifyAuthorization, new VerifyTokenMiddleware().verifyToken])
+  @PATCH()
+  async editContentAsync(req: Request, res: Response): Promise<any> {
+    try {
+      const type = req.params.type as string;
+      const id = req.params.id as string;      
+      const image =  req.file ? `uploads/${req.file.filename}` : null;
+      if (type === "reach" || type === "impact") {
+        const {stats,description} = req.body;
+        const data = {stats,description};
+        const update = await this.usersService.editContentAsync(data,type,id);
+      }
+      else{
+        const {title,description,name,event,videoUrl} = req.body;
+        const data = {title,description,name,event, imageUrl : image,videoUrl};
+        const update = await this.usersService.editContentAsync(data,type,id);
+      }
+      return res.status(200).json({
+        isSuccess: true,
+        error: "",
+        message: "Content updated successfully",
+      });
+    } catch (error) {
+      // this.appException.handleException(error, res);
+        res.status(404).json({
+        error:404,
+        isSuccess: false,
+        message:  error.message || 'Data Not Found.',
+      });
+    }
+  }
+
   @route("/student_login")
   @GET()
   async student_login(req: Request, res: Response): Promise<any> {
