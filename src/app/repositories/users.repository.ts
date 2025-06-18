@@ -232,7 +232,7 @@ export default class UserRepository extends CommonRepository<UsersModel> {
     }
   }
 
-    async getAdminContent(type: string, page: string): Promise<any> {
+  async getAdminContent(type: string, page: string): Promise<any> {
     try {
        let TodayWinStudentDetails=null;
       if(page === 'home' && (type === 'carousel' || type === 'initiative' || type === 'woa' || type === 'lar' || type === 'about') )
@@ -286,5 +286,31 @@ export default class UserRepository extends CommonRepository<UsersModel> {
       throw error;
     }
   }
+  
+  async getById(type: string, id: string): Promise<any> {
+    try {
+       let getByIdDetails =null;
+       if (type === "reach" || type === "impact") {
+          getByIdDetails = `SELECT id, types, stats, description from stats_master WHERE types = ? AND id = ? `;
+        }
+        else{
+          getByIdDetails = `SELECT id, types, title, description, name, event, imageUrl, videoUrl from content_master WHERE types = ? AND id = ? `;
+        }
+
+      return this.db.connectMysql().then(async (connection) => {
+        return connection
+          .execute(getByIdDetails,[type,id])
+          .then((getByIdDetails) => {
+            return getByIdDetails[0];
+          });
+      });
+    } catch (error) {
+      throw error;
+    }
+  }
+
+  async editContent(data: any,type: string, id: string): Promise<any> {
+  
+}
 
 }

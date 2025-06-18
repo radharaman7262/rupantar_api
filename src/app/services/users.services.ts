@@ -168,6 +168,38 @@ export default class UsersService extends BaseService {
       }
     }
 
+    async getByIdAsync(type: string, id: any) {
+      try{
+        const a = await this.usersRepository.getById(type,id);
+
+        if (!(type === "reach" || type === "impact")) {
+          const imageURL = process.env.IMAGE_URL || "";
+
+          for (const item of a) {
+            if(item.imageUrl == 0)
+              item.imageUrl = null;
+            else
+              item.imageUrl = imageURL + item.imageUrl;
+          }          
+        }        
+        if (!a[0]) {
+          throw error
+        }
+        return a;
+      }
+      catch{
+        throw error;
+      }
+    }
+
+    async editContentAsync(data: any, type: string, id: string) {
+      try{
+        return await this.usersRepository.editContent(data,type,id);
+      }
+      catch{
+        throw error;
+      }
+    }    
 
   // Validate all login data and make login
   async validateStudentLogin(): Promise<any> {
