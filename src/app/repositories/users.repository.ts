@@ -67,12 +67,26 @@ export default class UserRepository extends CommonRepository<UsersModel> {
       throw error;
     }
   }
-  async postContactForm(full_name: string, email: string, phone: string, message: string): Promise<any> {
+  async getDepartmentId(): Promise<any> {
     try {
-      const ContactDetails = `INSERT INTO contact_master (full_name,email,phone,message) VALUES (?,?,?,?) `;
+      const departmentDetails = `select id,name from department_master`;
       return this.db.connectMysql().then(async (connection) => {
         return connection
-        .execute(ContactDetails,[full_name,email,phone,message])
+          .execute(departmentDetails)
+          .then((departmentDetails) => {
+            return departmentDetails[0];
+          });
+      });
+    } catch (error) {
+      throw error;
+    }
+  }
+  async postContactForm(full_name: string, email: string, phone: string, message: string, departmentId: any): Promise<any> {
+    try {
+      const ContactDetails = `INSERT INTO contact_master (full_name,email,phone,message,departmentId) VALUES (?,?,?,?,?) `;
+      return this.db.connectMysql().then(async (connection) => {
+        return connection
+        .execute(ContactDetails,[full_name,email,phone,message,departmentId])
         .then((ContactDetails) => {
             return ContactDetails
           });
