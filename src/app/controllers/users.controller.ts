@@ -108,8 +108,6 @@ export default class UsersController extends BaseController {
   @GET()
   async getDepartmentIdAsync(req: Request, res: Response): Promise<any> {
     try {
-      // const type = "reach" as string;
-      // const users = await this.usersService.getDepartmentIdAsync(type);
       const departments = await this.usersService.getDepartmentIdAsync();
       return res.status(200).json({
         isSuccess: true,
