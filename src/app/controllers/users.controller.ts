@@ -7,6 +7,7 @@ import verifyAuthorization from "../middlewares/verifyAuthorization";
 import VerifyTokenMiddleware from "../middlewares/verifyToken";
 import App from "../app";
 import { upload } from "../app"; 
+import nodemailer from "nodemailer";
 
 @route("/api/users")
 export default class UsersController extends BaseController {

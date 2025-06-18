@@ -2,6 +2,7 @@ import BaseService from "./base.service";
 import JWTHelper from "../helpers/jwt.helper";
 import bcrypt from "bcrypt";
 import { error } from "console";
+import nodemailer from "nodemailer";
 
 export default class UsersService extends BaseService {
   private usersRepository: any;
@@ -40,7 +41,23 @@ export default class UsersService extends BaseService {
   async getDepartmentIdAsync() {
     return await this.usersRepository.getDepartmentId();
   }
-
+  async sendEmail(to: string, subject: string, body: string){
+    const transporter = nodemailer.createTransport({
+      service: 'gmail',
+      auth: {
+        user: process.env.EMAIL_USER,
+        pass: process.env.EMAIL_PASSWORD
+      }
+    });
+    const mailOptions = {
+      from: 'vaibhav.nagpal@aurosociety.org',
+      to,
+      subject,
+      body,
+      html:`${body}`
+    };
+    return transporter.sendMail(mailOptions);
+  }
   async postContactAsync(first_name: string, last_name: string, email: string, phone: string, message: string, departmentId: any) {
     
     const full_name = `${first_name} ${last_name}`;
@@ -59,8 +76,30 @@ export default class UsersService extends BaseService {
     {
       throw new Error('All fields are mandatory')
     }
+
+    const validDepartment = await this.usersRepository.getDepartmentById(departmentId);
+    if (validDepartment.length === 0) {
+      throw new Error("Invalid department ID.");
+    }
     
-      return await this.usersRepository.postContactForm(full_name, email, phone, message, departmentId);
+    const data = validDepartment[0];
+
+    const subject = `Contact Page Form from ${full_name}`;
+    const emailBody = `
+      Hi ${data.name} Department,<br><br>
+      
+      Form Details: <br>
+      Name: ${full_name}, </br>
+      Email: ${email}, <br>
+      Mobile Number: ${phone}, <br>
+      Message: ${message} <br><br>
+
+      Regards, <br>
+      Rupantar <br>
+    `;
+
+    await this.sendEmail(data.email,subject,emailBody);
+    return await this.usersRepository.postContactForm(full_name, email, phone, message, departmentId);
 
   }  
   
