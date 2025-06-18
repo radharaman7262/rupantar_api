@@ -31,6 +31,11 @@ export default class UsersController extends BaseController {
     try {
       const type = req.query.type as string;
       const page = req.query.page as string;
+
+      
+      const pageFields = ['home', 'about', 'impact'];
+      const typeFields = ['carousel', 'about', 'initiative', 'woa', 'lar', 'roots', 'mission', 'five_bold_goals', 'how_we_work', 'how_we_measure_impact', 'impact_blogs'];
+
       const users = await this.usersService.getAllAsync(type,page);
       return res.status(200).json({
         isSuccess: true,
@@ -82,8 +87,8 @@ export default class UsersController extends BaseController {
   @POST()
   async postContactAsync(req: Request, res: Response): Promise<any> {
     try {
-      const {first_name, last_name, email, phone, message} = req.body;
-      const contactForm = await this.usersService.postContactAsync(first_name, last_name, email, phone, message);
+      const {first_name, last_name, email, phone, message, departmentId} = req.body;
+      const contactForm = await this.usersService.postContactAsync(first_name, last_name, email, phone, message, departmentId);
       return res.status(200).json({
         isSuccess: true,
         error: "",
@@ -96,6 +101,23 @@ export default class UsersController extends BaseController {
         isSuccess: false,
         message: error.message || 'Form not submitted successfully.',
       });
+    }
+  }
+
+  @route("/get-department")
+  @GET()
+  async getDepartmentIdAsync(req: Request, res: Response): Promise<any> {
+    try {
+      // const type = "reach" as string;
+      // const users = await this.usersService.getDepartmentIdAsync(type);
+      const departments = await this.usersService.getDepartmentIdAsync();
+      return res.status(200).json({
+        isSuccess: true,
+        error: "",
+        data: departments,
+      });
+    } catch (error) {
+      this.appException.handleException(error, res);
     }
   }
 

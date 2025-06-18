@@ -36,8 +36,12 @@ export default class UsersService extends BaseService {
   async getImpactAsync(type: string) {
     return await this.usersRepository.getImpactContent(type);
   }
+  
+  async getDepartmentIdAsync() {
+    return await this.usersRepository.getDepartmentId();
+  }
 
-  async postContactAsync(first_name: string, last_name: string, email: string, phone: string, message: string) {
+  async postContactAsync(first_name: string, last_name: string, email: string, phone: string, message: string, departmentId: any) {
     
     const full_name = `${first_name} ${last_name}`;
 
@@ -51,13 +55,12 @@ export default class UsersService extends BaseService {
       throw new Error("Invalid email format.")
     }
 
-
-    if(!first_name || !last_name || !email || !phone || !message)
+    if(!first_name || !last_name || !email || !phone || !message || !departmentId)
     {
       throw new Error('All fields are mandatory')
     }
     
-      return await this.usersRepository.postContactForm(full_name, email, phone, message);
+      return await this.usersRepository.postContactForm(full_name, email, phone, message, departmentId);
 
   }  
   
