@@ -14,17 +14,16 @@ export default class UsersService extends BaseService {
   }
 
   async getAllAsync(type: string, page: string) {
-    try{
-      const a = await this.usersRepository.getContent(type,page);
-      
+    try {
+      const a = await this.usersRepository.getContent(type, page);
+
       const imageURL = process.env.IMAGE_URL || "";
 
       for (const item of a) {
         item.imageUrl = imageURL + item.imageUrl;
       }
       return a;
-    }
-    catch{
+    } catch {
       throw error;
     }
   }
@@ -33,55 +32,69 @@ export default class UsersService extends BaseService {
 
     return a;
   }
-  
+
   async getImpactAsync(type: string) {
     return await this.usersRepository.getImpactContent(type);
   }
-  
+
   async getDepartmentIdAsync() {
     return await this.usersRepository.getDepartmentId();
   }
-  async sendEmail(to: string, subject: string, body: string){
+  async sendEmail(to: string, subject: string, body: string) {
     const transporter = nodemailer.createTransport({
-      service: 'gmail',
+      service: "gmail",
       auth: {
-        user: process.env.EMAIL_USER,
-        pass: process.env.EMAIL_PASSWORD
-      }
+        user: "tech.rupantar@aurosociety.org",
+        pass: "yenfwqtfktwtazfc",
+      },
     });
     const mailOptions = {
-      from: process.env.EMAIL_USER,
+      from: "tech.rupantar@aurosociety.org",
       to,
       subject,
       body,
-      html:`${body}`
+      html: `${body}`,
     };
     return transporter.sendMail(mailOptions);
   }
-  async postContactAsync(first_name: string, last_name: string, email: string, phone: string, message: string, departmentId: any) {
-    
+  async postContactAsync(
+    first_name: string,
+    last_name: string,
+    email: string,
+    phone: string,
+    message: string,
+    departmentId: any
+  ) {
     const full_name = `${first_name} ${last_name}`;
 
     const phone_regex = /^[6-9]\d{9}$/;
-    if(!phone_regex.test(phone)){
-      throw new Error("Invalid phone number format.")
+    if (!phone_regex.test(phone)) {
+      throw new Error("Invalid phone number format.");
     }
 
     const email_regex = /^[a-z][a-zA-Z0-9._]+@[a-zA-Z0-9]+\.[a-zA-Z]{2,}$/;
-    if(!email_regex.test(email)){
-      throw new Error("Invalid email format.")
+    if (!email_regex.test(email)) {
+      throw new Error("Invalid email format.");
     }
 
-    if(!first_name || !last_name || !email || !phone || !message || !departmentId)
-    {
-      throw new Error('All fields are mandatory')
+    if (
+      !first_name ||
+      !last_name ||
+      !email ||
+      !phone ||
+      !message ||
+      !departmentId
+    ) {
+      throw new Error("All fields are mandatory");
     }
 
-    const validDepartment = await this.usersRepository.getDepartmentById(departmentId);
+    const validDepartment = await this.usersRepository.getDepartmentById(
+      departmentId
+    );
     if (validDepartment.length === 0) {
       throw new Error("Invalid department ID.");
     }
-    
+
     const data = validDepartment[0];
 
     const subject = `Contact Page Form from ${full_name}`;
@@ -98,150 +111,157 @@ export default class UsersService extends BaseService {
       Rupantar <br>
     `;
 
-    await this.sendEmail(data.email,subject,emailBody);
-    return await this.usersRepository.postContactForm(full_name, email, phone, message, departmentId);
+    await this.sendEmail(data.email, subject, emailBody);
+    return await this.usersRepository.postContactForm(
+      full_name,
+      email,
+      phone,
+      message,
+      departmentId
+    );
+  }
 
-  }  
-  
-  async postLoginAsync(username: string, password: string) {    
-    
-    if(!username || !password){
-      throw new Error('Username and password are required.')
-    }  
-    
+  async postLoginAsync(username: string, password: string) {
+    if (!username || !password) {
+      throw new Error("Username and password are required.");
+    }
+
     const admin = await this.usersRepository.postLoggedIn(username, password);
-    
+
     const rows = admin[0];
     if (!rows || rows.length === 0) {
       throw new Error("User not found");
     }
-    
-    const hashedPassword = String(rows[0].message)
-    
-    const isMatch = await bcrypt.compare(password,hashedPassword);
-    
+
+    const hashedPassword = String(rows[0].message);
+
+    const isMatch = await bcrypt.compare(password, hashedPassword);
+
     if (!isMatch) {
-      throw new Error('Invalid credentials');
+      throw new Error("Invalid credentials");
     }
-      
-      const tokenPayload = {
-        id: rows[0].id || '1',
-        username: rows[0].username,
-      };
-      
-      const { accessToken } = await this.JWTHelper.generateToken(tokenPayload);
-      
-      return {
-        accessToken,
-        username: rows[0].username,
-      };
-      
-    }
-    
-    async postAddContentAsync(data : any) {
 
-      const { type, page, title, description, name, event, videoUrl, stats, imageUrl } = data;
-      if (!type || !page) {
-        throw new Error("Missing required fields: type and page are mandatory.");
-      }
+    const tokenPayload = {
+      id: rows[0].id || "1",
+      username: rows[0].username,
+    };
 
-      if (page  === "home" || page  === "about" || page  === "impact") {
-        if (type === "carousel") {
-          if (!imageUrl || !title || !description) {
-            throw new Error("Missing required fields for home/carousel: imageUrl, title, description");
-          }
+    const { accessToken } = await this.JWTHelper.generateToken(tokenPayload);
+
+    return {
+      accessToken,
+      username: rows[0].username,
+    };
+  }
+
+  async postAddContentAsync(data: any) {
+    const {
+      type,
+      page,
+      title,
+      description,
+      name,
+      event,
+      videoUrl,
+      stats,
+      imageUrl,
+    } = data;
+    if (!type || !page) {
+      throw new Error("Missing required fields: type and page are mandatory.");
+    }
+
+    if (page === "home" || page === "about" || page === "impact") {
+      if (type === "carousel") {
+        if (!imageUrl || !title || !description) {
+          throw new Error(
+            "Missing required fields for home/carousel: imageUrl, title, description"
+          );
         }
-        else if (type === "about" || type === "roots" || type === "how_we_work" || type === "how_we_measure_impact") {
-          if (!title || !description || !videoUrl) {
-            throw new Error("Missing required fields");
-          }
+      } else if (
+        type === "about" ||
+        type === "roots" ||
+        type === "how_we_work" ||
+        type === "how_we_measure_impact"
+      ) {
+        if (!title || !description || !videoUrl) {
+          throw new Error("Missing required fields");
         }
-        else if (type === "initiative") {
-          if (!title || !description || !imageUrl) {
-            throw new Error("Missing required fields");
-          }
+      } else if (type === "initiative") {
+        if (!title || !description || !imageUrl) {
+          throw new Error("Missing required fields");
         }
-        else if (type === "reach" || type === "impact") {
-          if (!stats || !description) {
-            throw new Error("Missing required fields");
-          }
+      } else if (type === "reach" || type === "impact") {
+        if (!stats || !description) {
+          throw new Error("Missing required fields");
         }
-        else if (type === "woa") {
-          if (!name || !title || !description || !imageUrl) {
-            throw new Error("Missing required fields");
-          }
-        } 
-        else if (type === "lar" || type === "impact_blogs") {
-          if (!event || !title || !description || !imageUrl) {
-            throw new Error("Missing required fields");
-          }
+      } else if (type === "woa") {
+        if (!name || !title || !description || !imageUrl) {
+          throw new Error("Missing required fields");
         }
-        else if (type === "mission" || type === "five_bold_goals") {
-          if (!title || !description) {
-            throw new Error(`Missing required fields`);
-          }
+      } else if (type === "lar" || type === "impact_blogs") {
+        if (!event || !title || !description || !imageUrl) {
+          throw new Error("Missing required fields");
+        }
+      } else if (type === "mission" || type === "five_bold_goals") {
+        if (!title || !description) {
+          throw new Error(`Missing required fields`);
         }
       }
-      return await this.usersRepository.postAddContent(data);  
     }
-    
-    async getAdminContentAsync(type: string, page: string) {
-      try{
-        const a = await this.usersRepository.getAdminContent(type,page);
-        
+    return await this.usersRepository.postAddContent(data);
+  }
+
+  async getAdminContentAsync(type: string, page: string) {
+    try {
+      const a = await this.usersRepository.getAdminContent(type, page);
+
+      const imageURL = process.env.IMAGE_URL || "";
+
+      for (const item of a) {
+        item.imageUrl = imageURL + item.imageUrl;
+      }
+      return a;
+    } catch {
+      throw error;
+    }
+  }
+
+  async deleteContentAsync(type: string, id: string, status: string) {
+    try {
+      return await this.usersRepository.deleteAdminContent(type, id, status);
+    } catch {
+      throw error;
+    }
+  }
+
+  async getByIdAsync(type: string, id: any) {
+    try {
+      const a = await this.usersRepository.getById(type, id);
+
+      if (!(type === "reach" || type === "impact")) {
         const imageURL = process.env.IMAGE_URL || "";
 
         for (const item of a) {
-          item.imageUrl = imageURL + item.imageUrl;
+          if (item.imageUrl == 0) item.imageUrl = null;
+          else item.imageUrl = imageURL + item.imageUrl;
         }
-        return a;
       }
-      catch{
+      if (!a[0]) {
         throw error;
       }
+      return a;
+    } catch {
+      throw error;
     }
+  }
 
-    async deleteContentAsync(type: string, id: string, status: string) {
-      try{
-        return await this.usersRepository.deleteAdminContent(type,id,status);
-      }
-      catch{
-        throw error;
-      }
+  async editContentAsync(data: any, type: string, id: string) {
+    try {
+      return await this.usersRepository.editContent(data, type, id);
+    } catch {
+      throw error;
     }
-
-    async getByIdAsync(type: string, id: any) {
-      try{
-        const a = await this.usersRepository.getById(type,id);
-
-        if (!(type === "reach" || type === "impact")) {
-          const imageURL = process.env.IMAGE_URL || "";
-
-          for (const item of a) {
-            if(item.imageUrl == 0)
-              item.imageUrl = null;
-            else
-              item.imageUrl = imageURL + item.imageUrl;
-          }          
-        }        
-        if (!a[0]) {
-          throw error
-        }
-        return a;
-      }
-      catch{
-        throw error;
-      }
-    }
-
-    async editContentAsync(data: any, type: string, id: string) {
-      try{
-        return await this.usersRepository.editContent(data,type,id);
-      }
-      catch{
-        throw error;
-      }
-    }    
+  }
 
   // Validate all login data and make login
   async validateStudentLogin(): Promise<any> {
@@ -254,5 +274,4 @@ export default class UsersService extends BaseService {
       refreshToken: refreshToken,
     };
   }
-  
 }
