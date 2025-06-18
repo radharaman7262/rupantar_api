@@ -50,7 +50,7 @@ export default class UsersService extends BaseService {
       }
     });
     const mailOptions = {
-      from: 'vaibhav.nagpal@aurosociety.org',
+      from: process.env.EMAIL_USER,
       to,
       subject,
       body,
