@@ -45,8 +45,8 @@ export default class UsersService extends BaseService {
       service: "gmail",
       auth: {
         user: "tech.rupantar@aurosociety.org",
-        pass: "yenfwqtfktwtazfc",
-      },
+        pass: "yenfwqtfktwtazfc"
+      }
     });
     const mailOptions = {
       from: "tech.rupantar@aurosociety.org",
@@ -102,7 +102,7 @@ export default class UsersService extends BaseService {
       Hi ${data.name} Department,<br><br>
       
       Form Details: <br>
-      Name: ${full_name}, </br>
+      Name: ${full_name}, <br>
       Email: ${email}, <br>
       Mobile Number: ${phone}, <br>
       Message: ${message} <br><br>
