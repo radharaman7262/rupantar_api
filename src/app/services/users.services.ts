@@ -3,6 +3,7 @@ import JWTHelper from "../helpers/jwt.helper";
 import bcrypt from "bcrypt";
 import { error } from "console";
 import nodemailer from "nodemailer";
+import dotenv from "dotenv";
 
 export default class UsersService extends BaseService {
   private usersRepository: any;
@@ -45,12 +46,12 @@ export default class UsersService extends BaseService {
     const transporter = nodemailer.createTransport({
       service: 'gmail',
       auth: {
-        user: process.env.EMAIL_USER,
-        pass: process.env.EMAIL_PASSWORD
+        user: "tech.rupantar@aurosociety.org",
+        pass: "yenfwqtfktwtazfc"
       }
     });
     const mailOptions = {
-      from: 'vaibhav.nagpal@aurosociety.org',
+      from: "tech.rupantar@aurosociety.org",
       to,
       subject,
       body,
@@ -89,7 +90,7 @@ export default class UsersService extends BaseService {
       Hi ${data.name} Department,<br><br>
       
       Form Details: <br>
-      Name: ${full_name}, </br>
+      Name: ${full_name}, <br>
       Email: ${email}, <br>
       Mobile Number: ${phone}, <br>
       Message: ${message} <br><br>
