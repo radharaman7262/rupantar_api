@@ -3,7 +3,6 @@ import JWTHelper from "../helpers/jwt.helper";
 import bcrypt from "bcrypt";
 import { error } from "console";
 import nodemailer from "nodemailer";
-import dotenv from "dotenv";
 
 export default class UsersService extends BaseService {
   private usersRepository: any;
