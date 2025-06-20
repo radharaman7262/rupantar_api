@@ -27,14 +27,14 @@ export default class UsersService extends BaseService {
       throw error;
     }
   }
-  async getReachAsync(type: string) {
-    const a = await this.usersRepository.getReachContent(type);
+  async getReachAsync(type: string, page: string) {
+    const a = await this.usersRepository.getReachContent(type,page);
 
     return a;
   }
 
-  async getImpactAsync(type: string) {
-    return await this.usersRepository.getImpactContent(type);
+  async getImpactAsync(type: string, page: string) {
+    return await this.usersRepository.getImpactContent(type,page);
   }
 
   async getDepartmentIdAsync() {

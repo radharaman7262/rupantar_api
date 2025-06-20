@@ -57,8 +57,9 @@ export default class UsersController extends BaseController {
   @GET()
   async getReachAsync(req: Request, res: Response): Promise<any> {
     try {
+      const page = req.query.page as string;
       const type = "reach" as string;
-      const users = await this.usersService.getReachAsync(type);
+      const users = await this.usersService.getReachAsync(type,page);
       return res.status(200).json({
         isSuccess: true,
         error: "",
@@ -72,8 +73,9 @@ export default class UsersController extends BaseController {
   @GET()
   async getImpactAsync(req: Request, res: Response): Promise<any> {
     try {
+      const page = req.query.page as string;
       const type = "impact" as string;
-      const users = await this.usersService.getImpactAsync(type);
+      const users = await this.usersService.getImpactAsync(type,page);
       return res.status(200).json({
         isSuccess: true,
         error: "",
