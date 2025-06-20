@@ -25,37 +25,36 @@ export default class UserRepository extends CommonRepository<UsersModel> {
 
         if (existingTypes.includes(type)) {
           TodayWinStudentDetailsResponse += ` AND types = ? `;
-          }
-        else if (type && !(existingTypes.includes(type))) {
-          console.error("gibberish value")
-          throw new Error('No data found for the provided type/page.');
-        }
-        else{
-          TodayWinStudentDetailsResponse += ` `;
-        }
-      }
-      else
-        throw new Error('No data found for the provided type/page.');
-
-      // return this.db.connectMysql().then(async (connection) => {
           return await connection
             .execute(TodayWinStudentDetailsResponse, [page,type])
             .then((TodayWinStudentDetailsResponse) => {
               return TodayWinStudentDetailsResponse[0];
             });
-        // });
+          }
+        else if (type && !(existingTypes.includes(type))) {
+          throw new Error('No data found for the provided type/page.');
+        }
+      }
+      else
+        throw new Error('No data found for the provided type/page.');
+
+          return await connection
+            .execute(TodayWinStudentDetailsResponse, [page])
+            .then((TodayWinStudentDetailsResponse) => {
+              return TodayWinStudentDetailsResponse[0];
+            });
 
       } catch (error) {
         throw error;
       }
   }
 
-  async getReachContent(type: string): Promise<any> {
+  async getReachContent(type: string, page: string): Promise<any> {
     try {
-      const ReachDetails = `select stats,description from stats_master cm WHERE cm.types = '${type}' `;
+      const ReachDetails = `select stats,description from stats_master cm WHERE cm.types = ? and cm.page = ? `;
       return this.db.connectMysql().then(async (connection) => {
         return connection
-          .execute(ReachDetails)
+          .execute(ReachDetails,[type,page])
           .then((ReachDetails) => {
             return ReachDetails[0];
           });
@@ -64,12 +63,12 @@ export default class UserRepository extends CommonRepository<UsersModel> {
       throw error;
     }
   }
-  async getImpactContent(type: string): Promise<any> {
+  async getImpactContent(type: string, page: string): Promise<any> {
     try {
-      const ImpactDetails = `select stats,description from stats_master cm WHERE cm.types = '${type}' `;
+      const ImpactDetails = `select stats,description from stats_master cm WHERE cm.types = ? and cm.page = ? `;
       return this.db.connectMysql().then(async (connection) => {
         return connection
-          .execute(ImpactDetails)
+          .execute(ImpactDetails,[type,page])
           .then((ImpactDetails) => {
             return ImpactDetails[0];
           });
