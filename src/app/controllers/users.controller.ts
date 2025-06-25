@@ -146,14 +146,44 @@ export default class UsersController extends BaseController {
         message:  'Logged in successfully.',
       });
     } catch (error) {
-      res.status(400).json({
-        error:400,
+      res.status(401).json({
         isSuccess: false,
+        error: "Invalid Credentials",
         message: error.message || 'Something went wrong.',
       });
     }
   }
   //----------------------------------------------------------------------------------
+  @route("/get-pages")
+  @GET()
+  async getPagesAsync(req: Request, res: Response): Promise<any> {
+    try {
+      const allPages = await this.usersService.getPagesAsync();
+      return res.status(200).json({
+        isSuccess: true,
+        error: "",
+        data: allPages,
+      });
+    } catch (error) {
+      this.appException.handleException(error, res);
+    }
+  }
+  @route("/get-page-types")
+  @GET()
+  async getPageTypesAsync(req: Request, res: Response): Promise<any> {
+    try {
+      const page = req.query.page as string;
+      const pageTypes = await this.usersService.getPageTypesAsync(page);
+      return res.status(200).json({
+        isSuccess: true,
+        error: "",
+        data: pageTypes,
+      });
+    } catch (error) {
+      this.appException.handleException(error, res);
+    }
+  }
+
   @route("/add-content")
   @before([upload.single("image"),verifyAuthorization, new VerifyTokenMiddleware().verifyToken])
   @POST()
