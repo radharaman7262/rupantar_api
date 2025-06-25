@@ -105,6 +105,34 @@ export default class UserRepository extends CommonRepository<UsersModel> {
       throw error;
     }
   }
+  async getPages(): Promise<any> {
+    try {
+      const allPages = `select distinct(page) from content_master `;
+      return this.db.connectMysql().then(async (connection) => {
+        return connection
+          .execute(allPages)
+          .then((allPages) => {
+            return allPages[0];
+          });
+      });
+    } catch (error) {
+      throw error;
+    }
+  }
+  async getPageTypes(page: string): Promise<any> {
+    try {
+      const pageTypes = `select distinct(types) from content_master where page = ? `;
+      return this.db.connectMysql().then(async (connection) => {
+        return connection
+          .execute(pageTypes,[page])
+          .then((pageTypes) => {
+            return pageTypes[0];
+          });
+      });
+    } catch (error) {
+      throw error;
+    }
+  }
   async postContactForm(full_name: string, email: string, phone: string, message: string, departmentId: any): Promise<any> {
     try {
       const ContactDetails = `INSERT INTO contact_master (full_name,email,phone,message,departmentId) VALUES (?,?,?,?,?) `;
@@ -122,11 +150,11 @@ export default class UserRepository extends CommonRepository<UsersModel> {
 
   
  
-  async postLoggedIn(username: string, password: string): Promise<any> {
+  async postLoggedIn(fullName: string, password: string): Promise<any> {
     try {
-      const loginDetails = `SELECT username, message FROM contact_master WHERE username = ? `;
+      const loginDetails = `SELECT fullName,password FROM usermaster WHERE fullName = ? `;
       return this.db.connectMysql().then(async (connection) => {
-        return connection.execute(loginDetails,[username]).then((loginDetails) => {
+        return connection.execute(loginDetails,[fullName]).then((loginDetails) => {
           return loginDetails
         });
       });
@@ -137,126 +165,17 @@ export default class UserRepository extends CommonRepository<UsersModel> {
   }
   async postAddContent(data: any): Promise<any> {
     try {
-      const {type, page, imageUrl, title, description, name, event, videoUrl,stats} = data;
+      const {type = null, page = null, imageUrl = null, title = null, description = null, name = null, event = null, videoUrl = null,stats = null} = data;
       let values;
       let addData;
-      switch (data.page) {
-        case 'home':
-          switch (data.type) {
-            case 'carousel':
-              addData = `INSERT INTO content_master (types, page, imageUrl, title, description, createdBy,updatedBy) VALUES (?,?,?,?,?,1,1) `;
-              values = [type, page, imageUrl, title, description]
-              break;
-              
-            case 'about':
-              addData = `INSERT INTO content_master (types, page, title, description, videoUrl, createdBy,updatedBy) VALUES (?,?,?,?,?,1,1) `;
-              values = [type, page, title, description, videoUrl]              
-              break;
-            
-            case 'initiative':
-              addData = `INSERT INTO content_master (types, page, title, description, imageUrl, createdBy,updatedBy) VALUES (?,?,?,?,?,1,1) `;
-              values = [type, page, title, description, imageUrl]              
-              break;
-                
-            case 'reach':
-              addData = `INSERT INTO stats_master (types, stats, description) VALUES (?,?,?) `;
-              values = [type, stats, description]     
-              break;
-          
-            case 'woa':
-              addData = `INSERT INTO content_master (types, page, name, title, description, imageUrl, createdBy,updatedBy) VALUES (?,?,?,?,?,?,1,1) `;
-              values = [type, page, name, title, description, imageUrl]                
-              break;
-              
-            case 'lar':
-              addData = `INSERT INTO content_master (types, page, event, title, description, imageUrl, createdBy,updatedBy) VALUES (?,?,?,?,?,?,1,1) `;
-              values = [type, page, event, title, description, imageUrl]                
-              break;
-          
-            default:
-              break;
-          }
-          
-          break;       
-
-        case 'about':
-          switch (data.type) {
-            case 'carousel':
-              addData = `INSERT INTO content_master (types, page, imageUrl, title, description, createdBy,updatedBy) VALUES (?,?,?,?,?,1,1) `;
-              values = [type, page, imageUrl, title, description]
-              break;
-              
-            case 'roots':
-              addData = `INSERT INTO content_master (types, page, title, description, videoUrl, createdBy,updatedBy) VALUES (?,?,?,?,?,1,1) `;
-              values = [type, page, title, description, videoUrl]              
-              break;
-            
-            case 'mission':
-              addData = `INSERT INTO content_master (types, page, title, description, createdBy,updatedBy) VALUES (?,?,?,?,1,1) `;
-              values = [type, page, title, description]              
-              break;
-                
-            case 'five_bold_goals':
-              addData = `INSERT INTO content_master (types, page, title, description, createdBy,updatedBy) VALUES (?,?,?,?,1,1) `;
-              values = [type, page, title, description]     
-              break;
-          
-            case 'how_we_work':
-              addData = `INSERT INTO content_master (types, page, title, description, videoUrl, createdBy,updatedBy) VALUES (?,?,?,?,?,1,1) `;
-              values = [type, page, title, description, videoUrl]                
-              break;
-              
-            case 'woa':
-              addData = `INSERT INTO content_master (types, page, name, title, description, imageUrl, createdBy,updatedBy) VALUES (?,?,?,?,?,?,1,1) `;
-              values = [type, page, name, title, description, imageUrl]                
-              break;
-          
-            default:
-              break;
-          }
-          
-          break;      
-
-        case 'impact':
-          switch (data.type) {
-            case 'carousel':
-              addData = `INSERT INTO content_master (types, page, imageUrl, title, description, createdBy,updatedBy) VALUES (?,?,?,?,?,1,1) `;
-              values = [type, page, imageUrl, title, description]
-              break;
-              
-            case 'reach':
-              addData = `INSERT INTO stats_master (types, stats, description) VALUES (?,?,?) `;
-              values = [type, stats, description]              
-              break;
-            
-            case 'impact':
-              addData = `INSERT INTO stats_master (types, stats, description) VALUES (?,?,?) `;
-              values = [type, stats, description]               
-              break;
-                
-            case 'how_we_measure_impact':
-              addData = `INSERT INTO content_master (types, page, title, description, videoUrl, createdBy,updatedBy) VALUES (?,?,?,?,?,1,1) `;
-              values = [type, page, title, description, videoUrl]     
-              break;
-          
-            case 'woa':
-              addData = `INSERT INTO content_master (types, page, name, title, description, imageUrl, createdBy,updatedBy) VALUES (?,?,?,?,?,?,1,1) `;
-              values = [type, page, name, title, description, imageUrl]                
-              break;
-              
-            case 'impact_blogs':
-              addData = `INSERT INTO content_master (types, page, event, title, description, imageUrl, createdBy,updatedBy) VALUES (?,?,?,?,?,?,1,1) `;
-              values = [type, page, event, title, description, imageUrl]                
-              break;
-          
-            default:
-              break;
-          }
-          
-          break;
-      
-        default:
-          break;
+			
+      if(type == 'reach' || type == 'impact'){
+        addData = `INSERT INTO stats_master (types, page, stats, description) VALUES (?,?,?,?) `;
+        values = [type, page, stats, description]              
+      }
+      else{
+        addData = `INSERT INTO content_master (types, page, name, event, title, description, imageUrl, videoUrl, createdBy,updatedBy) VALUES (?,?,?,?,?,?,?,?,1,1) `;
+        values = [type, page, name, event, title, description, imageUrl, videoUrl]                       
       }
       
       return this.db.connectMysql().then(async (connection) => {
@@ -268,7 +187,145 @@ export default class UserRepository extends CommonRepository<UsersModel> {
     } catch (error) {
       throw error;
     }
-  }
+}
+  // async postAddContent(data: any): Promise<any> {
+  //   try {
+  //     const {type, page, imageUrl, title, description, name, event, videoUrl,stats} = data;
+  //     let values;
+  //     let addData;
+  //     switch (data.page) {
+  //       case 'home':
+  //         switch (data.type) {
+  //           case 'carousel':
+  //           case 'initiative':
+  //             addData = `INSERT INTO content_master (types, page, imageUrl, title, description, createdBy,updatedBy) VALUES (?,?,?,?,?,1,1) `;
+  //             values = [type, page, imageUrl, title, description]
+  //             break;
+              
+  //           case 'about':
+  //             addData = `INSERT INTO content_master (types, page, title, description, videoUrl, createdBy,updatedBy) VALUES (?,?,?,?,?,1,1) `;
+  //             values = [type, page, title, description, videoUrl]              
+  //             break;
+            
+  //           // case 'initiative':
+  //           //   addData = `INSERT INTO content_master (types, page, title, description, imageUrl, createdBy,updatedBy) VALUES (?,?,?,?,?,1,1) `;
+  //           //   values = [type, page, title, description, imageUrl]              
+  //           //   break;
+                
+  //           case 'reach':
+  //             addData = `INSERT INTO stats_master (types, stats, description) VALUES (?,?,?) `;
+  //             values = [type, stats, description]     
+  //             break;
+          
+  //           case 'woa':
+  //             addData = `INSERT INTO content_master (types, page, name, title, description, imageUrl, createdBy,updatedBy) VALUES (?,?,?,?,?,?,1,1) `;
+  //             values = [type, page, name, title, description, imageUrl]                
+  //             break;
+              
+  //           case 'lar':
+  //             addData = `INSERT INTO content_master (types, page, event, title, description, imageUrl, createdBy,updatedBy) VALUES (?,?,?,?,?,?,1,1) `;
+  //             values = [type, page, event, title, description, imageUrl]                
+  //             break;
+          
+  //           default:
+  //             break;
+  //         }
+          
+  //         break;       
+
+  //       case 'about':
+  //         switch (data.type) {
+  //           case 'carousel':
+  //             addData = `INSERT INTO content_master (types, page, imageUrl, title, description, createdBy,updatedBy) VALUES (?,?,?,?,?,1,1) `;
+  //             values = [type, page, imageUrl, title, description]
+  //             break;
+              
+  //           case 'roots':
+  //           case 'how_we_work':
+  //             addData = `INSERT INTO content_master (types, page, title, description, videoUrl, createdBy,updatedBy) VALUES (?,?,?,?,?,1,1) `;
+  //             values = [type, page, title, description, videoUrl]              
+  //             break;
+            
+  //           // case 'mission':
+  //           //   addData = `INSERT INTO content_master (types, page, title, description, createdBy,updatedBy) VALUES (?,?,?,?,1,1) `;
+  //           //   values = [type, page, title, description]              
+  //           //   break;
+                
+  //           case 'mission':
+  //           case 'five_bold_goals':
+  //             addData = `INSERT INTO content_master (types, page, title, description, createdBy,updatedBy) VALUES (?,?,?,?,1,1) `;
+  //             values = [type, page, title, description]     
+  //             break;
+          
+  //           // case 'how_we_work':
+  //           //   addData = `INSERT INTO content_master (types, page, title, description, videoUrl, createdBy,updatedBy) VALUES (?,?,?,?,?,1,1) `;
+  //           //   values = [type, page, title, description, videoUrl]                
+  //           //   break;
+              
+  //           case 'woa':
+  //             addData = `INSERT INTO content_master (types, page, name, title, description, imageUrl, createdBy,updatedBy) VALUES (?,?,?,?,?,?,1,1) `;
+  //             values = [type, page, name, title, description, imageUrl]                
+  //             break;
+          
+  //           default:
+  //             break;
+  //         }
+          
+  //         break;      
+
+  //       case 'impact':
+  //         switch (data.type) {
+  //           case 'carousel':
+  //             addData = `INSERT INTO content_master (types, page, imageUrl, title, description, createdBy,updatedBy) VALUES (?,?,?,?,?,1,1) `;
+  //             values = [type, page, imageUrl, title, description]
+  //             break;
+              
+  //           // case 'reach':
+  //           //   addData = `INSERT INTO stats_master (types, stats, description) VALUES (?,?,?) `;
+  //           //   values = [type, stats, description]              
+  //           //   break;
+            
+  //           case 'reach':
+  //           case 'impact':
+  //             addData = `INSERT INTO stats_master (types, stats, description) VALUES (?,?,?) `;
+  //             values = [type, stats, description]               
+  //             break;
+                
+  //           case 'how_we_measure_impact':
+  //             addData = `INSERT INTO content_master (types, page, title, description, videoUrl, createdBy,updatedBy) VALUES (?,?,?,?,?,1,1) `;
+  //             values = [type, page, title, description, videoUrl]     
+  //             break;
+          
+  //           case 'woa':
+  //             addData = `INSERT INTO content_master (types, page, name, title, description, imageUrl, createdBy,updatedBy) VALUES (?,?,?,?,?,?,1,1) `;
+  //             values = [type, page, name, title, description, imageUrl]                
+  //             break;
+              
+  //           case 'impact_blogs':
+  //             addData = `INSERT INTO content_master (types, page, event, title, description, imageUrl, createdBy,updatedBy) VALUES (?,?,?,?,?,?,1,1) `;
+  //             values = [type, page, event, title, description, imageUrl]                
+  //             break;
+          
+  //           default:
+  //             break;
+  //         }
+          
+  //         break;
+      
+  //       default:
+  //         break;
+  //     }
+      
+  //     return this.db.connectMysql().then(async (connection) => {
+  //       return connection.execute(addData,values).then((addData) => {
+  //         return addData[0]
+  //       });
+  //     });
+    
+  //   } catch (error) {
+  //     throw error;
+  //   }
+  // }
 
   async getAdminContent(type: string, page: string): Promise<any> {
     try {
