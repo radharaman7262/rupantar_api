@@ -91,6 +91,21 @@ export default class App {
       }
     });
 
+    app.get('/reports/:folder/:filename', (req, res) => {
+      const filename = req.params.filename;
+      const folder = req.params.folder;
+
+      const filepath = path.resolve(`uploads/reports/${folder}/${filename}`);
+
+      console.log(filepath);
+
+      if(fs.existsSync(filepath)) {
+        res.sendFile(filepath);
+      }else{
+        res.status(404).send('No file found...');
+      }
+    });
+
     app.use(helmet());
     //app.use(xss());
     app.use("/rest-api", swaggerUi.serve, swaggerUi.setup(this.swaggerDocs));
