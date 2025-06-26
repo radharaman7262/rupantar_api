@@ -34,7 +34,20 @@ export default class UsersService extends BaseService {
   }
 
   async getImpactAsync(type: string, page: string) {
-    return await this.usersRepository.getImpactContent(type,page);
+     try {
+      const a = await this.usersRepository.getImpactContent(type,page);
+
+      const imageURL = process.env.IMAGE_URL || "";
+
+      for (const item of a) {
+        item.url = imageURL + item.url;
+        // console.log(item.url)
+      }
+      return a;
+    } catch {
+      throw error;
+    }
+    // return await this.usersRepository.getImpactContent(type,page);
   }
 
   async getDepartmentIdAsync() {
