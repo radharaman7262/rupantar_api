@@ -76,6 +76,7 @@ export default class UsersController extends BaseController {
       const page = req.query.page as string;
       const type = "impact" as string;
       const users = await this.usersService.getImpactAsync(type,page);
+      // console.log(users);
       return res.status(200).json({
         isSuccess: true,
         error: "",
