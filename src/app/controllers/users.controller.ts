@@ -215,9 +215,7 @@ export default class UsersController extends BaseController {
   @GET()
   async getAdminContentAsync(req: Request, res: Response): Promise<any> {
     try {
-      const type = req.query.type as string;
-      const page = req.query.page as string;
-      const users = await this.usersService.getAdminContentAsync(type,page);
+      const users = await this.usersService.getAdminContentAsync();
       return res.status(200).json({
         isSuccess: true,
         error: "",
