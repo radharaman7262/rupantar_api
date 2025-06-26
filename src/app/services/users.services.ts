@@ -217,9 +217,9 @@ export default class UsersService extends BaseService {
     return await this.usersRepository.postAddContent(data);
   }
 
-  async getAdminContentAsync(type: string, page: string) {
+  async getAdminContentAsync() {
     try {
-      const a = await this.usersRepository.getAdminContent(type, page);
+      const a = await this.usersRepository.getAdminContent();
 
       const imageURL = process.env.IMAGE_URL || "";
 

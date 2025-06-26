@@ -51,7 +51,7 @@ export default class UserRepository extends CommonRepository<UsersModel> {
 
   async getReachContent(type: string, page: string): Promise<any> {
     try {
-      const ReachDetails = `select stats,description from stats_master cm WHERE cm.types = ? and cm.page = ? `;
+      const ReachDetails = `select stats,description,url from stats_master cm WHERE cm.types = ? and cm.page = ? `;
       return this.db.connectMysql().then(async (connection) => {
         return connection
           .execute(ReachDetails,[type,page])
@@ -65,7 +65,7 @@ export default class UserRepository extends CommonRepository<UsersModel> {
   }
   async getImpactContent(type: string, page: string): Promise<any> {
     try {
-      const ImpactDetails = `select stats,description from stats_master cm WHERE cm.types = ? and cm.page = ? `;
+      const ImpactDetails = `select stats,description,url from stats_master cm WHERE cm.types = ? and cm.page = ? `;
       return this.db.connectMysql().then(async (connection) => {
         return connection
           .execute(ImpactDetails,[type,page])
@@ -327,38 +327,52 @@ export default class UserRepository extends CommonRepository<UsersModel> {
   //   }
   // }
 
-  async getAdminContent(type: string, page: string): Promise<any> {
+  async getAdminContent(): Promise<any> {
     try {
-       let TodayWinStudentDetails=null;
-      if(page === 'home' && (type === 'carousel' || type === 'initiative' || type === 'woa' || type === 'lar' || type === 'about') )
-        TodayWinStudentDetails = `select imageUrl,title,description,event,name,videoUrl from content_master cm  where cm.types = '${type}' AND cm.page = '${page}' `;
-      else if(page === 'about' && (type === 'carousel' || type === 'roots' || type === 'mission' || type === 'five_bold_goals' || type === 'how_we_work' || type === 'woa'  ) )
-        TodayWinStudentDetails = `select imageUrl,title,description,name,videoUrl from content_master cm  where cm.types = '${type}' AND cm.page = '${page}' `;
-      else if(page === 'impact' && (type === 'carousel' || type === 'how_we_measure_impact' || type === 'woa' || type === 'impact_blogs') )
-        TodayWinStudentDetails = `select imageUrl,title,description,event,name,videoUrl from content_master cm  where cm.types = '${type}' AND cm.page = '${page}' `;
-      else if(page === undefined && type === undefined)
-        TodayWinStudentDetails = `select imageUrl,title,description,event,name,videoUrl from content_master `;
-      else if((page === 'home' || page === 'about' || page === 'impact') && type === undefined)
-        TodayWinStudentDetails = `select imageUrl,title,description,event,name,videoUrl from content_master cm  where cm.page = '${page}' `;
-      else if ((page === 'home' || page === 'impact') && type === 'reach') 
-        TodayWinStudentDetails = `select stats,description from stats_master cm WHERE cm.types = '${type}' `;
-      else if (page === 'impact' && type === 'impact') 
-        TodayWinStudentDetails = `select stats,description from stats_master cm WHERE cm.types = '${type}' `;
-     
-      else {
-      throw new Error('No data found for the provided type/page.');
-    }
-      
+      const adminData = `SELECT id, types as type, page, imageUrl, title, description, event, name, videoUrl FROM content_master order by page`;
+
       return this.db.connectMysql().then(async (connection) => {
         return connection
-          .execute(TodayWinStudentDetails)
-          .then((TodayWinStudentDetailsResponse) => {
-            return TodayWinStudentDetailsResponse[0];
+          .execute(adminData)
+          .then((adminData) => {
+            return adminData[0];
           });
       });
     } catch (error) {
-      throw error;
-    }
+        throw error;
+      }
+
+    // try {
+    //    let TodayWinStudentDetails=null;
+    //   if(page === 'home' && (type === 'carousel' || type === 'initiative' || type === 'woa' || type === 'lar' || type === 'about') )
+    //     TodayWinStudentDetails = `select imageUrl,title,description,event,name,videoUrl from content_master cm  where cm.types = '${type}' AND cm.page = '${page}' `;
+    //   else if(page === 'about' && (type === 'carousel' || type === 'roots' || type === 'mission' || type === 'five_bold_goals' || type === 'how_we_work' || type === 'woa'  ) )
+    //     TodayWinStudentDetails = `select imageUrl,title,description,name,videoUrl from content_master cm  where cm.types = '${type}' AND cm.page = '${page}' `;
+    //   else if(page === 'impact' && (type === 'carousel' || type === 'how_we_measure_impact' || type === 'woa' || type === 'impact_blogs') )
+    //     TodayWinStudentDetails = `select imageUrl,title,description,event,name,videoUrl from content_master cm  where cm.types = '${type}' AND cm.page = '${page}' `;
+    //   else if(page === undefined && type === undefined)
+    //     TodayWinStudentDetails = `select imageUrl,title,description,event,name,videoUrl from content_master `;
+    //   else if((page === 'home' || page === 'about' || page === 'impact') && type === undefined)
+    //     TodayWinStudentDetails = `select imageUrl,title,description,event,name,videoUrl from content_master cm  where cm.page = '${page}' `;
+    //   else if ((page === 'home' || page === 'impact') && type === 'reach') 
+    //     TodayWinStudentDetails = `select stats,description from stats_master cm WHERE cm.types = '${type}' `;
+    //   else if (page === 'impact' && type === 'impact') 
+    //     TodayWinStudentDetails = `select stats,description from stats_master cm WHERE cm.types = '${type}' `;
+     
+    //   else {
+    //   throw new Error('No data found for the provided type/page.');
+    // }
+      
+    //   return this.db.connectMysql().then(async (connection) => {
+    //     return connection
+    //       .execute(TodayWinStudentDetails)
+    //       .then((TodayWinStudentDetailsResponse) => {
+    //         return TodayWinStudentDetailsResponse[0];
+    //       });
+    //   });
+    // } catch (error) {
+    //   throw error;
+    // }
   }
   async deleteAdminContent(type: string, id: string, status: string): Promise<any> {
     try {
