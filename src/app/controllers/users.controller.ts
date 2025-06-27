@@ -123,6 +123,32 @@ export default class UsersController extends BaseController {
     }
   }
 
+  @route("/submit-resume")
+  @before([upload.single("resume")])
+  @POST()
+  async postSubmitResumeAsync(req: Request & { file?: Express.Multer.File }, res: Response): Promise<any> {
+    try {
+      // const image = req.files.path;
+      const {first_name, last_name, email, phone, consent} = req.body;
+      const resume =  req.file ? `uploads/${req.file.filename}` : null;
+      const data = {first_name, last_name, email, phone, cv_url:resume, consent};
+      const result = await this.usersService.postSubmitResumeAsync(data);
+
+      return res.status(200).json({
+        isSuccess: true,
+        error: "",
+        message:  'Data added successfully.',
+      });
+    } catch (error) {
+      // this.appException.handleException(error, res);
+      res.status(400).json({
+        error:400,
+        isSuccess: false,
+        message: error.message || 'Something went wrong.',
+      });
+    }
+  }
+
   //----------------------------------------------------------------------------------
   @route("/login")
   @POST()
