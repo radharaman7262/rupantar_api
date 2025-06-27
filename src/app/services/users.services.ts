@@ -59,6 +59,23 @@ export default class UsersService extends BaseService {
   async getPageTypesAsync(page: string) {
     return await this.usersRepository.getPageTypes(page);
   }
+
+  async postSubmitResumeAsync(data: any) {
+    const {first_name, last_name, email, cv_url, phone, consent} = data;
+    if (!first_name || !last_name || !email || !cv_url || !consent) {
+      throw new Error("Missing required fields.");
+    }
+    const phone_regex = /^[6-9]\d{9}$/;
+    if (!phone_regex.test(phone)) {
+      throw new Error("Invalid phone number format.");
+    }
+    const email_regex = /^[a-z][a-zA-Z0-9._]+@[a-zA-Z0-9]+\.[a-zA-Z]{2,}$/;
+    if (!email_regex.test(email)) {
+      throw new Error("Invalid email format.");
+    }
+    return await this.usersRepository.postSubmitResume(data);
+  }
+
   async sendEmail(to: string, subject: string, body: string) {
     const transporter = nodemailer.createTransport({
       service: "gmail",

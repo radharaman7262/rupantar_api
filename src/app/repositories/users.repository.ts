@@ -148,7 +148,25 @@ export default class UserRepository extends CommonRepository<UsersModel> {
     }
   }
 
-  
+  async postSubmitResume(data: any): Promise<any> {
+    try {
+      const {first_name=null, last_name=null, email=null, cv_url, phone=null, consent=null} = data;
+      let values;
+      let addData;
+			
+      addData = `INSERT INTO career_master (first_name, last_name, email, cv_url, phone, consent) VALUES (?,?,?,?,?,?) `;
+      values = [first_name, last_name, email, cv_url, phone, consent]                       
+      
+      return this.db.connectMysql().then(async (connection) => {
+        return connection.execute(addData,values).then((addData) => {
+          return addData[0]
+        });
+      });
+    
+    } catch (error) {
+      throw error;
+    }
+  }
  
   async postLoggedIn(fullName: string, password: string): Promise<any> {
     try {
