@@ -436,8 +436,26 @@ export default class UserRepository extends CommonRepository<UsersModel> {
     }
   }
 
-  async editContent(data: any,type: string, id: string): Promise<any> {
-  
+async editContent(data: any, type: string, id: string): Promise<any> {
+  try {
+    let query = '';
+    let values: any[] = [];
+
+    if (type === 'reach' || type === 'impact') {
+      query = `UPDATE stats_master SET stats = ?, description = ? WHERE types = ? AND id = ?`;
+      values = [data.stats, data.description, type, id];
+    } else {
+      query = `UPDATE content_master SET title = ?, description = ?, name = ?, event = ?, imageUrl = ?, videoUrl = ?,  createdBy = ?, updatedBy = ? WHERE types = ? AND id = ?`;
+      values = [data.title, data.description, data.name, data.event, data.imageUrl, data.videoUrl, 1, 1, type, id];
+    }
+
+    return this.db.connectMysql().then(async (connection) => {
+      const [result] = await connection.execute(query, values);
+      return result;
+    });
+  } catch (error) {
+    throw error;
+  }
 }
 
 }

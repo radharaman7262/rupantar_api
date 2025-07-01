@@ -20,7 +20,8 @@ export default class UsersService extends BaseService {
       const imageURL = process.env.IMAGE_URL || "";
 
       for (const item of a) {
-        item.imageUrl = imageURL + item.imageUrl;
+        if (item.imageUrl == 0) item.imageUrl = null;
+        else item.imageUrl = imageURL + item.imageUrl;
       }
       return a;
     } catch {
@@ -277,10 +278,10 @@ export default class UsersService extends BaseService {
       if (!(type === "reach" || type === "impact")) {
         const imageURL = process.env.IMAGE_URL || "";
 
-        for (const item of a) {
-          if (item.imageUrl == 0) item.imageUrl = null;
-          else item.imageUrl = imageURL + item.imageUrl;
-        }
+        // for (const item of a) {
+        //   if (item.imageUrl == 0) item.imageUrl = null;
+        //   else item.imageUrl = imageURL + item.imageUrl;
+        // }
       }
       if (!a[0]) {
         throw error;
