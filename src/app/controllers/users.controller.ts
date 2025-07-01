@@ -323,14 +323,16 @@ export default class UsersController extends BaseController {
       const type = req.params.type as string;
       const id = req.params.id as string;      
       const image =  req.file ? `uploads/${req.file.filename}` : null;
-      if (type === "reach" || type === "impact") {
+      if (type == "reach" || type == "impact") {
         const {stats,description} = req.body;
         const data = {stats,description};
         const update = await this.usersService.editContentAsync(data,type,id);
       }
       else{
-        const {title,description,name,event,videoUrl} = req.body;
-        const data = {title,description,name,event, imageUrl : image,videoUrl};
+        let {title,description,name,event,imageUrl,videoUrl} = req.body;
+        if (image)  imageUrl = image;
+      
+        const data = {title,description,name,event,imageUrl,videoUrl};
         const update = await this.usersService.editContentAsync(data,type,id);
       }
       return res.status(200).json({
