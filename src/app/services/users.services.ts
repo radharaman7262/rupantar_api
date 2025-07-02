@@ -81,12 +81,12 @@ export default class UsersService extends BaseService {
     const transporter = nodemailer.createTransport({
       service: "gmail",
       auth: {
-        user: "tech.rupantar@aurosociety.org",
-        pass: "yenfwqtfktwtazfc"
+        user: process.env.EMAIL_USER,
+        pass: process.env.EMAIL_PASSWORD
       }
     });
     const mailOptions = {
-      from: "tech.rupantar@aurosociety.org",
+      from: process.env.EMAIL_USER,
       to,
       subject,
       body,
