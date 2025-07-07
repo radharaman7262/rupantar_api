@@ -485,11 +485,7 @@ async postAddType(data: any): Promise<any> {
     const {name, slug, page_id} = data;
     let values;
     let addData;
-    // const connection = await this.db.connectMysql();
-    // const [pagesResult]: any = await connection.execute(`SELECT DISTINCT(page) FROM content_master`);
-    // const [page_id]: any = await connection.execute(`SELECT id FROM page_master WHERE name = ?`, [page]);
-    // console.log("hi")
-    // console.log(page_id[0].id)
+
     addData = `INSERT INTO section_master (page_id, name, slug, createdBy, updatedBy) VALUES (?,?,?,1,1) `;
     values = [name, slug];         
     
