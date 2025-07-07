@@ -9,6 +9,15 @@ import App from "../app";
 import { upload } from "../app"; 
 import nodemailer from "nodemailer";
 
+function toSlug(text: string): string {
+  return text
+    .toLowerCase()               
+    .trim()                      
+    .replace(/[^a-z0-9\s-]/g, '') 
+    .replace(/\s+/g, '_')         
+    .replace(/-+/g, '_');         
+}
+
 @route("/api/users")
 export default class UsersController extends BaseController {
   usersService: any;
@@ -182,6 +191,7 @@ export default class UsersController extends BaseController {
   }
   //----------------------------------------------------------------------------------
   @route("/get-pages")
+  @before([verifyAuthorization, new VerifyTokenMiddleware().verifyToken])
   @GET()
   async getPagesAsync(req: Request, res: Response): Promise<any> {
     try {
@@ -196,6 +206,7 @@ export default class UsersController extends BaseController {
     }
   }
   @route("/get-page-types")
+  @before([verifyAuthorization, new VerifyTokenMiddleware().verifyToken])
   @GET()
   async getPageTypesAsync(req: Request, res: Response): Promise<any> {
     try {
@@ -346,6 +357,59 @@ export default class UsersController extends BaseController {
         error:404,
         isSuccess: false,
         message:  error.message || 'Data Not Found.',
+      });
+    }
+  }
+  
+  @route("/add-page")
+  @before([verifyAuthorization, new VerifyTokenMiddleware().verifyToken])
+  @POST()
+  async postAddPageAsync(req: Request, res: Response): Promise<any> {
+    try {
+      const {name} = req.body;
+      const slug = toSlug(name)
+      let data = {name,slug};
+      // console.log(data)
+      const result = await this.usersService.postAddPageAsync(data);
+
+      return res.status(200).json({
+        isSuccess: true,
+        error: "",
+        message:  'Page added successfully.',
+      });
+    } catch (error) {
+      // this.appException.handleException(error, res);
+      res.status(400).json({
+        error:400,
+        isSuccess: false,
+        message: error.message || 'Something went wrong.',
+      });
+    }
+  }
+
+  
+  @route("/add-type")
+  @before([verifyAuthorization, new VerifyTokenMiddleware().verifyToken])
+  @POST()
+  async postAddTypeAsync(req: Request, res: Response): Promise<any> {
+    try {
+      const {name,page_id} = req.body;
+      const slug = toSlug(name)
+      let data = {name,slug,page_id};
+      // console.log(data)
+      const result = await this.usersService.postAddTypeAsync(data);
+
+      return res.status(200).json({
+        isSuccess: true,
+        error: "",
+        message:  'Type added successfully.',
+      });
+    } catch (error) {
+      // this.appException.handleException(error, res);
+      res.status(400).json({
+        error:400,
+        isSuccess: false,
+        message: error.message || 'Something went wrong.',
       });
     }
   }
