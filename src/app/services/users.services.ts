@@ -3,6 +3,7 @@ import JWTHelper from "../helpers/jwt.helper";
 import bcrypt from "bcrypt";
 import { error } from "console";
 import nodemailer from "nodemailer";
+import 'dotenv/config';
 
 export default class UsersService extends BaseService {
   private usersRepository: any;
@@ -298,6 +299,14 @@ export default class UsersService extends BaseService {
     } catch {
       throw error;
     }
+  }
+
+  async postAddPageAsync(data: any) {
+    return await this.usersRepository.postAddPage(data);
+  }
+
+  async postAddTypeAsync(data: any) {
+    return await this.usersRepository.postAddType(data);
   }
 
   // Validate all login data and make login

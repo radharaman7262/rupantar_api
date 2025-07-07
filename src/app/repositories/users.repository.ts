@@ -1,6 +1,7 @@
 import { clearGlobalAppDefaultCred } from "firebase-admin/lib/app/credential-factory";
 import UsersModel from "../models/users.model";
 import CommonRepository from "./common.repository";
+import 'dotenv/config';
 export default class UserRepository extends CommonRepository<UsersModel> {
   public db: any;
   constructor(database) {
@@ -453,6 +454,47 @@ async editContent(data: any, type: string, id: string): Promise<any> {
       const [result] = await connection.execute(query, values);
       return result;
     });
+  } catch (error) {
+    throw error;
+  }
+}
+
+async postAddPage(data: any): Promise<any> {
+  try {
+    const {name, slug} = data;
+    let values;
+    let addData;
+
+    values = [name, slug];         
+    addData = `INSERT INTO page_master (name, slug, createdBy, updatedBy) VALUES (?,?,1,1) `;
+    
+    return this.db.connectMysql().then(async (connection) => {
+      return connection.execute(addData,values).then((addData) => {
+        return addData[0]
+      });
+    });
+  
+  } catch (error) {
+    throw error;
+  }
+}
+
+async postAddType(data: any): Promise<any> {
+  try {
+    console.log(data)
+    const {name, slug, page_id} = data;
+    let values;
+    let addData;
+
+    addData = `INSERT INTO section_master (page_id, name, slug, createdBy, updatedBy) VALUES (?,?,?,1,1) `;
+    values = [name, slug];         
+    
+    return this.db.connectMysql().then(async (connection) => {
+      return connection.execute(addData,[data.page_id,data.name, data.slug]).then((addData) => {
+        return addData[0]
+      });
+    });
+  
   } catch (error) {
     throw error;
   }

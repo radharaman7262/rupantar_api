@@ -1,3 +1,5 @@
+import 'dotenv/config'; 
+
 export default class DBConfig {
   config: any;
   configMysql: any;
