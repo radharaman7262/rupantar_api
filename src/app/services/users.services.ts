@@ -4,6 +4,7 @@ import bcrypt from "bcrypt";
 import { error } from "console";
 import nodemailer from "nodemailer";
 import 'dotenv/config';
+import { page } from "./enum";
 
 export default class UsersService extends BaseService {
   private usersRepository: any;
@@ -307,6 +308,47 @@ export default class UsersService extends BaseService {
 
   async postAddTypeAsync(data: any) {
     return await this.usersRepository.postAddType(data);
+  }
+
+  async getReportAsync(page_id: string) {
+    try {
+      const a = await this.usersRepository.getReport(page_id);
+      return a;
+    } catch {
+      throw error;
+    }
+  }
+
+  async postReportAsync(page_id: string, stats: string, description: string) {
+    try {
+      return await this.usersRepository.postReport(page_id,stats,description);
+    } catch {
+      throw error;
+    }
+  }
+
+  async getReportByIdAsync(page_id: string) {
+    try {
+      return await this.usersRepository.getReportById(page_id);
+    } catch {
+      throw error;
+    }
+  }
+
+  async updateReportAsync(page_id: string, dataArray: any) {
+    try {
+      return await this.usersRepository.updateReport(page_id,dataArray);
+    } catch {
+      throw error;
+    }
+  }
+
+  async deleteReportAsync(id: string) {
+    try {
+      return await this.usersRepository.deleteReport(id);
+    } catch {
+      throw error;
+    }
   }
 
   // Validate all login data and make login

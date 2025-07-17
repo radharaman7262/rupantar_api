@@ -1,4 +1,4 @@
-import { before, controller, DELETE, GET, PATCH, POST, route } from "awilix-express";
+import { before, controller, DELETE, GET, PATCH, POST, PUT, route } from "awilix-express";
 import { Request, Response } from "express";
 import BaseController from "./base.controller";
 import multer from 'multer';
@@ -413,6 +413,120 @@ export default class UsersController extends BaseController {
       });
     }
   }
+
+  @route("/get-report/:page_id")
+  @before([verifyAuthorization, new VerifyTokenMiddleware().verifyToken])
+  @GET()
+  async getReportAsync(req: Request, res: Response): Promise<any> {
+    try {
+      const page_id = req.params.page_id as string;
+      const users = await this.usersService.getReportAsync(page_id);
+      return res.status(200).json({
+        isSuccess: true,
+        error: "",
+        data: users,
+      });
+    } catch (error) {
+      // this.appException.handleException(error, res);
+        res.status(404).json({
+        error:404,
+        isSuccess: false,
+        message:  error.message || 'Data Not Found.',
+      });
+    }
+  }
+
+  @route("/post-report/:page_id")
+  @before([verifyAuthorization, new VerifyTokenMiddleware().verifyToken])
+  @POST()
+  async postReportAsync(req: Request, res: Response): Promise<any> {
+    try {
+      const {page_id,stats,description} = req.body;
+
+      const result = await this.usersService.postReportAsync(page_id,stats,description);
+
+      return res.status(200).json({
+        isSuccess: true,
+        error: "",
+        message:  'Data added successfully.',
+      });
+    } catch (error) {
+      // this.appException.handleException(error, res);
+      res.status(400).json({
+        error:400,
+        isSuccess: false,
+        message: error.message || 'Something went wrong.',
+      });
+    }
+  }
+
+  @route("/get-report-by-id/:page_id")
+  @before([verifyAuthorization, new VerifyTokenMiddleware().verifyToken])
+  @GET()
+  async getReportByIdAsync(req: Request, res: Response): Promise<any> {
+    try {
+      const page_id = req.params.page_id as string;
+      const users = await this.usersService.getReportByIdAsync(page_id);
+      return res.status(200).json({
+        // isSuccess: true,
+        // error: "",
+        data: users,
+      });
+    } catch (error) {
+      // this.appException.handleException(error, res);
+        res.status(404).json({
+        error:404,
+        isSuccess: false,
+        message:  error.message || 'Data Not Found.',
+      });
+    }
+  }
+
+  @route("/update-report/:page_id")
+  @before([verifyAuthorization, new VerifyTokenMiddleware().verifyToken])
+  @PUT()
+  async updateReportAsync(req: Request, res: Response): Promise<any> {
+    try {
+      const page_id = req.params.page_id as string;
+      const dataArray = req.body;
+      const result = await this.usersService.updateReportAsync(page_id,dataArray);
+
+      return res.status(200).json({
+        isSuccess: true,
+        error: "",
+        message:  'Data updated successfully.',
+      });
+    } catch (error) {
+      // this.appException.handleException(error, res);
+      res.status(400).json({
+        error:400,
+        isSuccess: false,
+        message: error.message || 'Something went wrong.',
+      });
+    }
+  }
+
+  @route("/delete-report/:id")
+  @before([verifyAuthorization, new VerifyTokenMiddleware().verifyToken])
+  @DELETE()
+  async deleteReportAsync(req: Request, res: Response): Promise<any> {
+    try {
+      const id = req.params.id as string;
+      
+      const users = await this.usersService.deleteReportAsync(id);
+      return res.status(200).json({
+        isSuccess: true,
+        error: "",
+        message: 'Data deleted successfully.'
+      });
+    } catch (error) {
+        res.status(404).json({
+        error:404,
+        isSuccess: false,
+        message:  error.message || 'Data Not Found.',
+      });
+    }
+  } 
 
   @route("/student_login")
   @GET()

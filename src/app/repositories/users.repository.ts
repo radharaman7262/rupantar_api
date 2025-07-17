@@ -12,15 +12,19 @@ export default class UserRepository extends CommonRepository<UsersModel> {
   async getContent(type: string, page: string): Promise<any> {
     try {
       const connection = await this.db.connectMysql();
-      const [pagesResult]: any = await connection.execute(`SELECT DISTINCT(page) FROM content_master`);
-      const existingPages = pagesResult.map((row: any) => row.page);
+      // const [pagesResult]: any = await connection.execute(`SELECT DISTINCT(page) FROM content_master`);
+      // console.log(pagesResult)
+      const [pagesResult]: any = await connection.execute(`SELECT slug FROM page_master`);
+      // console.log(pagesResult)
+      const existingPages = pagesResult.map((row: any) => row.slug);
       
       let TodayWinStudentDetailsResponse;
 
       if (existingPages.includes(page)) {
         
-        TodayWinStudentDetailsResponse = ` SELECT types as type, page, imageUrl, title, description, event, name, videoUrl FROM content_master 
-          WHERE page = ? `;
+        // TodayWinStudentDetailsResponse = ` SELECT types as type, page, imageUrl, title, description, event, name, videoUrl FROM content_master WHERE page = ? `;
+        TodayWinStudentDetailsResponse = ` SELECT id, types as type, page, imageUrl, title, description, event, name, videoUrl, page_id, section_id, status FROM content_master WHERE page_id = (Select id from page_master where slug = ?) `;
+
         const [typesResult]: any = await connection.execute(`SELECT DISTINCT(types) FROM content_master WHERE page = ? `,[page]);
         const existingTypes = typesResult.map((row: any) => row.types);
 
@@ -52,7 +56,11 @@ export default class UserRepository extends CommonRepository<UsersModel> {
 
   async getReachContent(type: string, page: string): Promise<any> {
     try {
-      const ReachDetails = `select stats,description,url from stats_master cm WHERE cm.types = ? and cm.page = ? `;
+      // const ReachDetails = `select stats,description,url from stats_master cm WHERE cm.types = ? and cm.page = ? `;
+      const ReachDetails = ` SELECT sm.id as id, sm.stats as stats, sm.description as description, sm.url as url FROM stats_master sm
+        JOIN section_master sec ON sm.section_id = sec.id
+        JOIN page_master pm ON sec.page_id = pm.id
+        WHERE sec.slug = ? AND pm.slug = ? `;
       return this.db.connectMysql().then(async (connection) => {
         return connection
           .execute(ReachDetails,[type,page])
@@ -66,7 +74,11 @@ export default class UserRepository extends CommonRepository<UsersModel> {
   }
   async getImpactContent(type: string, page: string): Promise<any> {
     try {
-      const ImpactDetails = `select stats,description,url from stats_master cm WHERE cm.types = ? and cm.page = ? `;
+      // const ImpactDetails = `select stats,description,url from stats_master cm WHERE cm.types = ? and cm.page = ? `;
+      const ImpactDetails = `SELECT sm.id as id, sm.stats as stats, sm.description as description, sm.url as url FROM stats_master sm
+        JOIN section_master sec ON sm.section_id = sec.id
+        JOIN page_master pm ON sec.page_id = pm.id
+        WHERE sec.slug = ? AND pm.slug = ? `;
       return this.db.connectMysql().then(async (connection) => {
         return connection
           .execute(ImpactDetails,[type,page])
@@ -108,7 +120,10 @@ export default class UserRepository extends CommonRepository<UsersModel> {
   }
   async getPages(): Promise<any> {
     try {
-      const allPages = `select distinct(page) from content_master `;
+      // const allPages = `select distinct(page), page_id from content_master`;
+      const allPages = ` SELECT DISTINCT pm.slug AS page, pm.id AS page_id
+        FROM content_master cm
+        JOIN page_master pm ON cm.page_id = pm.id `;
       return this.db.connectMysql().then(async (connection) => {
         return connection
           .execute(allPages)
@@ -122,7 +137,12 @@ export default class UserRepository extends CommonRepository<UsersModel> {
   }
   async getPageTypes(page: string): Promise<any> {
     try {
-      const pageTypes = `select distinct(types) from content_master where page = ? `;
+      // const pageTypes = `select distinct(types) from content_master where page = ? `;
+      const pageTypes = `SELECT DISTINCT s.slug AS types
+        FROM content_master cm
+        JOIN section_master s ON cm.section_id = s.id
+        JOIN page_master pm ON s.page_id = pm.id
+        WHERE pm.slug = ? `;
       return this.db.connectMysql().then(async (connection) => {
         return connection
           .execute(pageTypes,[page])
@@ -171,6 +191,7 @@ export default class UserRepository extends CommonRepository<UsersModel> {
  
   async postLoggedIn(fullName: string, password: string): Promise<any> {
     try {
+      // console.log(fullName,password)
       const loginDetails = `SELECT fullName,password FROM usermaster WHERE fullName = ? `;
       return this.db.connectMysql().then(async (connection) => {
         return connection.execute(loginDetails,[fullName]).then((loginDetails) => {
@@ -187,14 +208,30 @@ export default class UserRepository extends CommonRepository<UsersModel> {
       const {type = null, page = null, imageUrl = null, title = null, description = null, name = null, event = null, videoUrl = null,stats = null} = data;
       let values;
       let addData;
-			
+
       if(type == 'reach' || type == 'impact'){
-        addData = `INSERT INTO stats_master (types, page, stats, description) VALUES (?,?,?,?) `;
-        values = [type, page, stats, description]              
+        // addData = `INSERT INTO stats_master (types, page, stats, description) VALUES (?,?,?,?) `;
+        addData = `INSERT INTO stats_master (types, page, stats, description, section_id, page_id)
+          SELECT
+            ?, ?, ?, ?,
+            sm.id,
+            sm.page_id
+          FROM section_master sm
+          WHERE sm.slug = ? AND sm.page_id = (
+            SELECT id FROM page_master WHERE slug = ? )`;
+        values = [type, page, stats, description, type, page]              
       }
       else{
-        addData = `INSERT INTO content_master (types, page, name, event, title, description, imageUrl, videoUrl, createdBy,updatedBy) VALUES (?,?,?,?,?,?,?,?,1,1) `;
-        values = [type, page, name, event, title, description, imageUrl, videoUrl]                       
+        // addData = `INSERT INTO content_master (types, page, name, event, title, description, imageUrl, videoUrl, createdBy,updatedBy) VALUES (?,?,?,?,?,?,?,?,1,1) `;
+        addData = `INSERT INTO content_master (
+          types, page, name, event, title, description, imageUrl, videoUrl,
+          createdBy, updatedBy, section_id, page_id
+          )
+          SELECT ?, ?, ?, ?, ?, ?, ?, ?, 1, 1, sm.id, sm.page_id
+          FROM section_master sm
+          JOIN page_master pm ON sm.page_id = pm.id
+          WHERE sm.slug = ? AND pm.slug = ?`;
+        values = [type, page, name, event, title, description, imageUrl, videoUrl, type, page]                       
       }
       
       return this.db.connectMysql().then(async (connection) => {
@@ -348,7 +385,12 @@ export default class UserRepository extends CommonRepository<UsersModel> {
 
   async getAdminContent(): Promise<any> {
     try {
-      const adminData = `SELECT id, types as type, page, imageUrl, title, description, event, name, videoUrl FROM content_master order by page`;
+      // const adminData = `SELECT id, types as type, page, imageUrl, title, description, event, name, videoUrl FROM content_master order by page`;
+      const adminData = ` SELECT cm.id,cm.types AS type,cm.page,cm.imageUrl,cm.title,cm.description,cm.event,cm.name,cm.videoUrl,cm.section_id,
+        cm.page_id,sm.name AS section_name,pm.name AS page_name FROM content_master cm
+        LEFT JOIN section_master sm ON cm.section_id = sm.id
+        LEFT JOIN page_master pm ON cm.page_id = pm.id
+        ORDER BY cm.page `;
 
       return this.db.connectMysql().then(async (connection) => {
         return connection
@@ -419,10 +461,19 @@ export default class UserRepository extends CommonRepository<UsersModel> {
     try {
        let getByIdDetails =null;
        if (type === "reach" || type === "impact") {
-          getByIdDetails = `SELECT id, types, stats, description from stats_master WHERE types = ? AND id = ? `;
+          // getByIdDetails = `SELECT id, types, stats, description from stats_master WHERE types = ? AND id = ? `;
+          getByIdDetails = `SELECT sm.id,sm.types,sm.stats,sm.description,sm.section_id,sm.page_id,sm.page
+            FROM stats_master sm
+            JOIN section_master sec ON sm.section_id = sec.id
+            JOIN page_master pm ON sm.page_id = pm.id
+            WHERE sm.types = '? AND sm.id = ? `;
         }
         else{
-          getByIdDetails = `SELECT id, types, title, description, name, event, imageUrl, videoUrl from content_master WHERE types = ? AND id = ? `;
+          getByIdDetails = `SELECT cm.id,cm.types,cm.title,cm.description,cm.name,cm.event,cm.imageUrl,cm.videoUrl,cm.section_id,cm.page_id,
+              cm.page,cm.types FROM content_master cm
+            JOIN section_master sm ON cm.section_id = sm.id
+            JOIN page_master pm ON cm.page_id = pm.id
+            WHERE cm.types = ? AND cm.id = ? `;
         }
 
       return this.db.connectMysql().then(async (connection) => {
@@ -443,7 +494,7 @@ async editContent(data: any, type: string, id: string): Promise<any> {
     let values: any[] = [];
 
     if (type === 'reach' || type === 'impact') {
-      query = `UPDATE stats_master SET stats = ?, description = ? WHERE types = ? AND id = ?`;
+      query = `UPDATE stats_master SET stats = ?, description = ? WHERE section_id = (SELECT id FROM section_master WHERE slug = ?) AND id = ?`;
       values = [data.stats, data.description, type, id];
     } else {
       query = `UPDATE content_master SET title = ?, description = ?, name = ?, event = ?, imageUrl = ?, videoUrl = ?,  createdBy = ?, updatedBy = ? WHERE types = ? AND id = ?`;
@@ -464,7 +515,7 @@ async postAddPage(data: any): Promise<any> {
     const {name, slug} = data;
     let values;
     let addData;
-
+    
     values = [name, slug];         
     addData = `INSERT INTO page_master (name, slug, createdBy, updatedBy) VALUES (?,?,1,1) `;
     
@@ -485,7 +536,7 @@ async postAddType(data: any): Promise<any> {
     const {name, slug, page_id} = data;
     let values;
     let addData;
-
+    
     addData = `INSERT INTO section_master (page_id, name, slug, createdBy, updatedBy) VALUES (?,?,?,1,1) `;
     values = [name, slug];         
     
@@ -494,10 +545,96 @@ async postAddType(data: any): Promise<any> {
         return addData[0]
       });
     });
-  
+    
   } catch (error) {
     throw error;
   }
 }
+
+async getReport(page_id: string): Promise<any> {
+  try {
+
+      let report = `SELECT page_id, id, types, stats, description from stats_master WHERE page_id = ? AND types = "impact" `;
+
+          return this.db.connectMysql().then(async (connection) => {
+            return connection
+          .execute(report,[page_id])
+          .then((report) => {
+            return report[0];
+          });
+        });
+    } catch (error) {
+      throw error;
+    }
+  }
+  
+  async postReport(page_id: string, stats: string, description: string): Promise<any> {
+    try {
+      let report = `INSERT INTO stats_master (stats,description,page_id,types) VALUES (?,?,?,"impact") `;
+
+      return this.db.connectMysql().then(async (connection) => {
+        return connection
+        .execute(report,[stats,description,page_id])
+        .then((report) => {
+            return report[0];
+          });
+        });
+      } catch (error) {
+        throw error;
+      }
+    }
+    
+    async getReportById(page_id: string): Promise<any> {
+    try {
+       let getByIdDetails =null;
+
+          getByIdDetails = `SELECT id, stats, description, page_id from stats_master WHERE page_id = ? and types = 'impact' `;
+
+      return this.db.connectMysql().then(async (connection) => {
+        return connection
+          .execute(getByIdDetails,[page_id])
+          .then((getByIdDetails) => {
+            return getByIdDetails[0];
+          });
+      });
+    } catch (error) {
+      throw error;
+    }
+  }
+
+    
+    async updateReport(page_id: string, dataArray: any): Promise<any> {
+      try {
+        const updateReportData = dataArray.map((item) => {
+        const query = `UPDATE stats_master SET stats = ?, description = ? WHERE id = ? AND page_id = ? AND types = 'impact'`;
+        const values = [item.stats, item.description, item.id, page_id];
+        
+        return this.db.connectMysql().then(async (connection) => {
+          const [result] = await connection.execute(query, values);
+          return result;
+        });
+        });
+      } catch (error) {
+        throw error;
+      }
+    }
+
+    async deleteReport(id: string): Promise<any> {
+    try {
+      let deleteById;
+
+          deleteById = `UPDATE stats_master SET status = 2 WHERE id = ? `;
+
+      return this.db.connectMysql().then(async (connection) => {
+        return connection
+          .execute(deleteById,[id])
+          .then((deleteById) => {
+            return deleteById[0];
+          });
+      });
+    } catch (error) {
+      throw error;
+    }
+  }
 
 }
