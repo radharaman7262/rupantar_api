@@ -21,15 +21,17 @@ function toSlug(text: string): string {
 @route("/api/users")
 export default class UsersController extends BaseController {
   usersService: any;
+  usersRepository: any;
   appException: any;
   response: any;
   JWTHelper: any;
   //verifyToken: any;
 
-  constructor(usersService, appException) {
+  constructor(usersService, usersRepository, appException) {
     super();
 
     this.usersService = usersService;
+    this.usersRepository = usersRepository;
     this.appException = appException;
     //this.JWTHelper = new JWTHelper();
   }
@@ -437,13 +439,20 @@ export default class UsersController extends BaseController {
   }
 
   @route("/post-report/:page_id")
-  @before([verifyAuthorization, new VerifyTokenMiddleware().verifyToken])
+  @before([upload.single("reportFile"),verifyAuthorization, new VerifyTokenMiddleware().verifyToken])
   @POST()
-  async postReportAsync(req: Request, res: Response): Promise<any> {
+  async postReportAsync(req: Request & { file?: Express.Multer.File }, res: Response): Promise<any> {
     try {
-      const {page_id,stats,description} = req.body;
+      const page_id = req.params.page_id as string;
+      const {dataArray} = req.body;      
+      const parsedDataArray = JSON.parse(dataArray);
+      // const reportFile =  req.file ? `uploads/${req.file.filename}` : null;
+      const getPageName = await this.usersRepository.getPageName(page_id);
+      const fileName = getPageName[0].slug.split('_').pop();
 
-      const result = await this.usersService.postReportAsync(page_id,stats,description);
+      const reportFile =  req.file ? `uploads/reports/${fileName.toUpperCase()}/${fileName.toUpperCase()}_REPORT.pdf` : null;
+
+      const result = await this.usersService.postReportAsync(page_id,parsedDataArray,reportFile);
 
       return res.status(200).json({
         isSuccess: true,
@@ -483,13 +492,19 @@ export default class UsersController extends BaseController {
   }
 
   @route("/update-report/:page_id")
-  @before([verifyAuthorization, new VerifyTokenMiddleware().verifyToken])
+  @before([upload.single("reportFile"),verifyAuthorization, new VerifyTokenMiddleware().verifyToken])
   @PUT()
-  async updateReportAsync(req: Request, res: Response): Promise<any> {
+  async updateReportAsync(req: Request & { file?: Express.Multer.File }, res: Response): Promise<any> {
     try {
       const page_id = req.params.page_id as string;
-      const dataArray = req.body;
-      const result = await this.usersService.updateReportAsync(page_id,dataArray);
+      const dataArray = req.body.dataArray;      
+      const parsedDataArray = typeof dataArray === 'string' ? JSON.parse(dataArray) : dataArray;
+
+      const getPageName = await this.usersRepository.getPageName(page_id);
+      const fileName = getPageName[0].slug.split('_').pop();
+
+      const reportFile =  req.file ? `uploads/reports/${fileName.toUpperCase()}/${fileName.toUpperCase()}_REPORT.pdf` : null;
+      const result = await this.usersService.updateReportAsync(page_id,parsedDataArray,reportFile);
 
       return res.status(200).json({
         isSuccess: true,

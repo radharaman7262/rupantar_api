@@ -554,7 +554,7 @@ async postAddType(data: any): Promise<any> {
 async getReport(page_id: string): Promise<any> {
   try {
 
-      let report = `SELECT page_id, id, types, stats, description from stats_master WHERE page_id = ? AND types = "impact" `;
+      let report = `SELECT page_id, id, types, stats, description, url from stats_master WHERE page_id = ? AND types = "impact" `;
 
           return this.db.connectMysql().then(async (connection) => {
             return connection
@@ -567,19 +567,51 @@ async getReport(page_id: string): Promise<any> {
       throw error;
     }
   }
-  
-  async postReport(page_id: string, stats: string, description: string): Promise<any> {
+  async getPageName(page_id: string): Promise<any> {
     try {
-      let report = `INSERT INTO stats_master (stats,description,page_id,types) VALUES (?,?,?,"impact") `;
+        let query = `SELECT distinct(pm.slug) FROM section_master sm JOIN page_master pm ON sm.page_id = pm.id WHERE sm.page_id = ? `;
 
-      return this.db.connectMysql().then(async (connection) => {
-        return connection
-        .execute(report,[stats,description,page_id])
-        .then((report) => {
-            return report[0];
+          return this.db.connectMysql().then(async (connection) => {
+            return connection
+            .execute(query,[page_id])
+            .then((query) => {
+            return query[0];
+            });
           });
-        });
       } catch (error) {
+        throw error;
+      }
+  }
+  
+  // async postReport(page_id: string, stats: string, description: string): Promise<any> {
+  async postReport(page_id: string, dataArray: any, reportFile: any): Promise<any> {
+    try {
+        const insertReportData = dataArray.map((item) => {
+        const query = `INSERT INTO stats_master (stats, description, page_id, url, types) VALUES (?, ?, ?, ?, 'impact')`;
+        const values = [item.stats, item.description, page_id, reportFile];
+
+        return this.db.connectMysql().then(async (connection) => {
+          return connection
+            .execute(query,values)
+            .then((query) => {
+              return query[0];
+            // const [result] = await connection.execute(query, values);
+            // return result;
+              });
+            });
+        });
+        
+        // let report = `INSERT INTO stats_master (stats,description,page_id,types) VALUES (?,?,?,"impact") `;
+  
+        // return this.db.connectMysql().then(async (connection) => {
+        //   return connection
+        //   .execute(report,[stats,description,page_id])
+        //   .then((report) => {
+        //       return report[0];
+        //     });
+        //   });
+      } 
+      catch (error) {
         throw error;
       }
     }
@@ -588,7 +620,7 @@ async getReport(page_id: string): Promise<any> {
     try {
        let getByIdDetails =null;
 
-          getByIdDetails = `SELECT id, stats, description, page_id from stats_master WHERE page_id = ? and types = 'impact' `;
+          getByIdDetails = `SELECT id, stats, description, url, page_id from stats_master WHERE page_id = ? and types = 'impact' `;
 
       return this.db.connectMysql().then(async (connection) => {
         return connection
@@ -603,17 +635,32 @@ async getReport(page_id: string): Promise<any> {
   }
 
     
-    async updateReport(page_id: string, dataArray: any): Promise<any> {
+    async updateReport(page_id: string, dataArray: any, reportFile: any): Promise<any> {
       try {
+        console.log('hi3')
         const updateReportData = dataArray.map((item) => {
-        const query = `UPDATE stats_master SET stats = ?, description = ? WHERE id = ? AND page_id = ? AND types = 'impact'`;
-        const values = [item.stats, item.description, item.id, page_id];
+          console.log('hi4')
+        const query = `UPDATE stats_master SET stats = ?, description = ?, url = ? WHERE id = ? AND page_id = ? AND types = 'impact'`;
+        const values = [item.stats, item.description, reportFile, item.id, page_id];
         
+        console.log(query)
         return this.db.connectMysql().then(async (connection) => {
-          const [result] = await connection.execute(query, values);
-          return result;
+          return connection
+            .execute(query,values)
+            .then((query) => {
+              return query[0];
+            // const [result] = await connection.execute(query, values);
+            // return result;
+              });
+            });
         });
-        });
+
+        // return this.db.connectMysql().then(async (connection) => {
+        //   const [result] = await connection.execute(query, values);
+        //   // console.log(result)
+        //   return result;
+        // });
+        // });
       } catch (error) {
         throw error;
       }

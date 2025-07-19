@@ -313,15 +313,21 @@ export default class UsersService extends BaseService {
   async getReportAsync(page_id: string) {
     try {
       const a = await this.usersRepository.getReport(page_id);
+      const reportURL = process.env.IMAGE_URL || "";
+
+      for (const item of a) {
+        if (item.url == 0) item.url = null;
+        else item.url = reportURL + item.url;
+      }
       return a;
     } catch {
       throw error;
     }
   }
 
-  async postReportAsync(page_id: string, stats: string, description: string) {
+  async postReportAsync(page_id: string, dataArray: any, reportFile: any) {
     try {
-      return await this.usersRepository.postReport(page_id,stats,description);
+      return await this.usersRepository.postReport(page_id,dataArray,reportFile);
     } catch {
       throw error;
     }
@@ -329,15 +335,23 @@ export default class UsersService extends BaseService {
 
   async getReportByIdAsync(page_id: string) {
     try {
-      return await this.usersRepository.getReportById(page_id);
+      const a = await this.usersRepository.getReportById(page_id);
+       const reportURL = process.env.IMAGE_URL || "";
+
+      for (const item of a) {
+        if (item.url == 0) item.url = null;
+        else item.url = reportURL + item.url;
+      }
+      return a;
     } catch {
       throw error;
     }
   }
 
-  async updateReportAsync(page_id: string, dataArray: any) {
+  async updateReportAsync(page_id: string, dataArray: any, reportFile: any) {
     try {
-      return await this.usersRepository.updateReport(page_id,dataArray);
+      // console.log('hi2')
+      return await this.usersRepository.updateReport(page_id,dataArray,reportFile);
     } catch {
       throw error;
     }
