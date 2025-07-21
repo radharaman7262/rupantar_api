@@ -204,6 +204,7 @@ export default class UsersService extends BaseService {
       videoUrl,
       stats,
       imageUrl,
+      adminId
     } = data;
     if (!type || !page) {
       throw new Error("Missing required fields: type and page are mandatory.");
@@ -294,20 +295,20 @@ export default class UsersService extends BaseService {
     }
   }
 
-  async editContentAsync(data: any, type: string, id: string) {
+  async editContentAsync(data: any, type: string, id: string, adminId: number) {
     try {
-      return await this.usersRepository.editContent(data, type, id);
+      return await this.usersRepository.editContent(data, type, id, adminId);
     } catch {
       throw error;
     }
   }
 
-  async postAddPageAsync(data: any) {
-    return await this.usersRepository.postAddPage(data);
+  async postAddPageAsync(data: any, adminId: number) {
+    return await this.usersRepository.postAddPage(data,adminId);
   }
 
-  async postAddTypeAsync(data: any) {
-    return await this.usersRepository.postAddType(data);
+  async postAddTypeAsync(data: any, adminId: number) {
+    return await this.usersRepository.postAddType(data,adminId);
   }
 
   async getReportAsync(page_id: string) {

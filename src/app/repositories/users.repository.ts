@@ -1,6 +1,7 @@
 import { clearGlobalAppDefaultCred } from "firebase-admin/lib/app/credential-factory";
 import UsersModel from "../models/users.model";
 import CommonRepository from "./common.repository";
+import { statsArray } from "../services/enum";
 import 'dotenv/config';
 export default class UserRepository extends CommonRepository<UsersModel> {
   public db: any;
@@ -205,33 +206,26 @@ export default class UserRepository extends CommonRepository<UsersModel> {
   }
   async postAddContent(data: any): Promise<any> {
     try {
-      const {type = null, page = null, imageUrl = null, title = null, description = null, name = null, event = null, videoUrl = null,stats = null} = data;
+      const {type = null, page = null, imageUrl = null, title = null, description = null, name = null, event = null, videoUrl = null,stats = null, adminId = null} = data;
       let values;
       let addData;
-
-      if(type == 'reach' || type == 'impact'){
+      if(statsArray.includes(type)){
+      // if(type == 'reach' || type == 'impact'){
         // addData = `INSERT INTO stats_master (types, page, stats, description) VALUES (?,?,?,?) `;
         addData = `INSERT INTO stats_master (types, page, stats, description, section_id, page_id)
-          SELECT
-            ?, ?, ?, ?,
-            sm.id,
-            sm.page_id
-          FROM section_master sm
-          WHERE sm.slug = ? AND sm.page_id = (
-            SELECT id FROM page_master WHERE slug = ? )`;
+          SELECT ?, ?, ?, ?, sm.id, sm.page_id FROM section_master sm
+          WHERE sm.slug = ? AND sm.page_id = ( SELECT id FROM page_master WHERE slug = ? )`;
         values = [type, page, stats, description, type, page]              
       }
       else{
         // addData = `INSERT INTO content_master (types, page, name, event, title, description, imageUrl, videoUrl, createdBy,updatedBy) VALUES (?,?,?,?,?,?,?,?,1,1) `;
         addData = `INSERT INTO content_master (
-          types, page, name, event, title, description, imageUrl, videoUrl,
-          createdBy, updatedBy, section_id, page_id
-          )
-          SELECT ?, ?, ?, ?, ?, ?, ?, ?, 1, 1, sm.id, sm.page_id
+          types, page, name, event, title, description, imageUrl, videoUrl, createdBy, updatedBy, section_id, page_id )
+          SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, sm.id, sm.page_id
           FROM section_master sm
           JOIN page_master pm ON sm.page_id = pm.id
           WHERE sm.slug = ? AND pm.slug = ?`;
-        values = [type, page, name, event, title, description, imageUrl, videoUrl, type, page]                       
+        values = [type, page, name, event, title, description, imageUrl, videoUrl, adminId, adminId, type, page]                       
       }
       
       return this.db.connectMysql().then(async (connection) => {
@@ -438,7 +432,8 @@ export default class UserRepository extends CommonRepository<UsersModel> {
   async deleteAdminContent(type: string, id: string, status: string): Promise<any> {
     try {
       let deleteById;
-        if (type === "reach" || type === "impact") {
+        if(statsArray.includes(type)){
+        // if (type === "reach" || type === "impact") {
           deleteById = `UPDATE stats_master SET status = ? WHERE id = ? `;
         }
         else{
@@ -460,7 +455,8 @@ export default class UserRepository extends CommonRepository<UsersModel> {
   async getById(type: string, id: string): Promise<any> {
     try {
        let getByIdDetails =null;
-       if (type === "reach" || type === "impact") {
+       if(statsArray.includes(type)){
+      //  if (type === "reach" || type === "impact") {
           // getByIdDetails = `SELECT id, types, stats, description from stats_master WHERE types = ? AND id = ? `;
           getByIdDetails = `SELECT sm.id,sm.types,sm.stats,sm.description,sm.section_id,sm.page_id,sm.page
             FROM stats_master sm
@@ -488,17 +484,18 @@ export default class UserRepository extends CommonRepository<UsersModel> {
     }
   }
 
-async editContent(data: any, type: string, id: string): Promise<any> {
+async editContent(data: any, type: string, id: string, adminId: number): Promise<any> {
   try {
     let query = '';
     let values: any[] = [];
 
-    if (type === 'reach' || type === 'impact') {
+    if(statsArray.includes(type)){
+    // if (type === 'reach' || type === 'impact') {
       query = `UPDATE stats_master SET stats = ?, description = ? WHERE section_id = (SELECT id FROM section_master WHERE slug = ?) AND id = ?`;
       values = [data.stats, data.description, type, id];
     } else {
       query = `UPDATE content_master SET title = ?, description = ?, name = ?, event = ?, imageUrl = ?, videoUrl = ?,  createdBy = ?, updatedBy = ? WHERE types = ? AND id = ?`;
-      values = [data.title, data.description, data.name, data.event, data.imageUrl, data.videoUrl, 1, 1, type, id];
+      values = [data.title, data.description, data.name, data.event, data.imageUrl, data.videoUrl, adminId, adminId, type, id];
     }
 
     return this.db.connectMysql().then(async (connection) => {
@@ -510,14 +507,14 @@ async editContent(data: any, type: string, id: string): Promise<any> {
   }
 }
 
-async postAddPage(data: any): Promise<any> {
+async postAddPage(data: any, adminId: number): Promise<any> {
   try {
     const {name, slug} = data;
     let values;
     let addData;
     
-    values = [name, slug];         
-    addData = `INSERT INTO page_master (name, slug, createdBy, updatedBy) VALUES (?,?,1,1) `;
+    values = [name, slug, adminId, adminId];         
+    addData = `INSERT INTO page_master (name, slug, createdBy, updatedBy) VALUES (?,?,?,?) `;
     
     return this.db.connectMysql().then(async (connection) => {
       return connection.execute(addData,values).then((addData) => {
@@ -530,15 +527,14 @@ async postAddPage(data: any): Promise<any> {
   }
 }
 
-async postAddType(data: any): Promise<any> {
+async postAddType(data: any, adminId: number): Promise<any> {
   try {
-    console.log(data)
     const {name, slug, page_id} = data;
     let values;
     let addData;
     
-    addData = `INSERT INTO section_master (page_id, name, slug, createdBy, updatedBy) VALUES (?,?,?,1,1) `;
-    values = [name, slug];         
+    addData = `INSERT INTO section_master (page_id, name, slug, createdBy, updatedBy) VALUES (?,?,?,?,?) `;
+    values = [page_id, name, slug, adminId, adminId];         
     
     return this.db.connectMysql().then(async (connection) => {
       return connection.execute(addData,[data.page_id,data.name, data.slug]).then((addData) => {
