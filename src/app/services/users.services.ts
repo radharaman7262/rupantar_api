@@ -4,6 +4,7 @@ import bcrypt from "bcrypt";
 import { error } from "console";
 import nodemailer from "nodemailer";
 import 'dotenv/config';
+import { page } from "./enum";
 
 export default class UsersService extends BaseService {
   private usersRepository: any;
@@ -203,6 +204,7 @@ export default class UsersService extends BaseService {
       videoUrl,
       stats,
       imageUrl,
+      adminId
     } = data;
     if (!type || !page) {
       throw new Error("Missing required fields: type and page are mandatory.");
@@ -293,20 +295,75 @@ export default class UsersService extends BaseService {
     }
   }
 
-  async editContentAsync(data: any, type: string, id: string) {
+  async editContentAsync(data: any, type: string, id: string, adminId: number) {
     try {
-      return await this.usersRepository.editContent(data, type, id);
+      return await this.usersRepository.editContent(data, type, id, adminId);
     } catch {
       throw error;
     }
   }
 
-  async postAddPageAsync(data: any) {
-    return await this.usersRepository.postAddPage(data);
+  async postAddPageAsync(data: any, adminId: number) {
+    return await this.usersRepository.postAddPage(data,adminId);
   }
 
-  async postAddTypeAsync(data: any) {
-    return await this.usersRepository.postAddType(data);
+  async postAddTypeAsync(data: any, adminId: number) {
+    return await this.usersRepository.postAddType(data,adminId);
+  }
+
+  async getReportAsync(page_id: string) {
+    try {
+      const a = await this.usersRepository.getReport(page_id);
+      const reportURL = process.env.IMAGE_URL || "";
+
+      for (const item of a) {
+        if (item.url == 0) item.url = null;
+        else item.url = reportURL + item.url;
+      }
+      return a;
+    } catch {
+      throw error;
+    }
+  }
+
+  async postReportAsync(page_id: string, dataArray: any, reportFile: any) {
+    try {
+      return await this.usersRepository.postReport(page_id,dataArray,reportFile);
+    } catch {
+      throw error;
+    }
+  }
+
+  async getReportByIdAsync(page_id: string) {
+    try {
+      const a = await this.usersRepository.getReportById(page_id);
+       const reportURL = process.env.IMAGE_URL || "";
+
+      for (const item of a) {
+        if (item.url == 0) item.url = null;
+        else item.url = reportURL + item.url;
+      }
+      return a;
+    } catch {
+      throw error;
+    }
+  }
+
+  async updateReportAsync(page_id: string, dataArray: any, reportFile: any) {
+    try {
+      // console.log('hi2')
+      return await this.usersRepository.updateReport(page_id,dataArray,reportFile);
+    } catch {
+      throw error;
+    }
+  }
+
+  async deleteReportAsync(id: string) {
+    try {
+      return await this.usersRepository.deleteReport(id);
+    } catch {
+      throw error;
+    }
   }
 
   // Validate all login data and make login
