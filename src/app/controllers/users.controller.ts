@@ -9,6 +9,8 @@ import VerifyTokenMiddleware from "../middlewares/verifyToken";
 import App from "../app";
 import { upload } from "../app"; 
 import nodemailer from "nodemailer";
+import { error } from "console";
+import sharp from "sharp";
 
 function toSlug(text: string): string {
   return text
@@ -232,10 +234,25 @@ export default class UsersController extends BaseController {
     try {
       const user = req.user;
       const adminId = user.id;
-      // const image = req.files.path;
       const {type, page, title, description, name, event, videoUrl,stats} = req.body;
+
+      let finalImagePath = null;
+
+      if (req.file) {
+      const imagePath = req.file.path;
+      
+      const compressedPath = imagePath.replace(/(\.[\w\d_-]+)$/i, '-compressed.jpeg');
+      
+      
+      await sharp(imagePath)
+      .jpeg({ quality: 70 })
+      .toFile(compressedPath);
+      
+      finalImagePath = compressedPath;
+    }
+
       const image =  req.file ? `uploads/${req.file.filename}` : null;
-      const data = {type, page, imageUrl : image, title, description, name, event, videoUrl,stats,adminId};
+      const data = {type, page, imageUrl : finalImagePath, title, description, name, event, videoUrl,stats,adminId};
       const result = await this.usersService.postAddContentAsync(data);
 
       return res.status(200).json({
@@ -454,6 +471,9 @@ export default class UsersController extends BaseController {
     try {
       const page_id = req.params.page_id as string;
       const {dataArray} = req.body;      
+      if (dataArray.length === 0) {
+        throw new Error("Data Input Required");        
+      }
       const parsedDataArray = JSON.parse(dataArray);
       // const reportFile =  req.file ? `uploads/${req.file.filename}` : null;
       const getPageName = await this.usersRepository.getPageName(page_id);
@@ -507,8 +527,10 @@ export default class UsersController extends BaseController {
     try {
       const page_id = req.params.page_id as string;
       const dataArray = req.body.dataArray;      
+      if (dataArray.length === 0) {
+        throw new Error("Data Input Required");        
+      }
       const parsedDataArray = typeof dataArray === 'string' ? JSON.parse(dataArray) : dataArray;
-
       const getPageName = await this.usersRepository.getPageName(page_id);
       const fileName = getPageName[0].slug.split('_').pop();
 
@@ -544,13 +566,36 @@ export default class UsersController extends BaseController {
         message: 'Data deleted successfully.'
       });
     } catch (error) {
-        res.status(404).json({
+      res.status(404).json({
         error:404,
         isSuccess: false,
         message:  error.message || 'Data Not Found.',
       });
     }
-  } 
+  }
+  
+  @route("/change-password")
+  @before([verifyAuthorization, new VerifyTokenMiddleware().verifyToken])
+  @POST()
+  async updatePasswordAsync(req: Request & { user?: { id: number } }, res: Response): Promise<any> {
+    try {
+      const userId = req.user?.id;
+      const {oldPassword, newPassword} = req.body;
+      const changedPasssword = await this.usersService.updatePasswordAsync(userId, oldPassword, newPassword);
+
+      return res.status(200).json({
+        isSuccess: true,
+        error: "",
+        message:  'Password updated successfully.',
+      });
+    } catch (error) {
+      res.status(401).json({
+        isSuccess: false,
+        error: "Invalid Credentials",
+        message: error.message || 'Something went wrong.',
+      });
+    }
+  }
 
   @route("/student_login")
   @GET()

@@ -328,8 +328,12 @@ export default class UsersService extends BaseService {
 
   async postReportAsync(page_id: string, dataArray: any, reportFile: any) {
     try {
+      if (!reportFile) {
+        // console.log('error report');
+        throw new Error("Upload the Report file");        
+      }
       return await this.usersRepository.postReport(page_id,dataArray,reportFile);
-    } catch {
+    } catch (error) {
       throw error;
     }
   }
@@ -351,9 +355,11 @@ export default class UsersService extends BaseService {
 
   async updateReportAsync(page_id: string, dataArray: any, reportFile: any) {
     try {
-      // console.log('hi2')
+      if (!reportFile) {
+        throw new Error("Upload the Report file");        
+      }
       return await this.usersRepository.updateReport(page_id,dataArray,reportFile);
-    } catch {
+    } catch (error) {
       throw error;
     }
   }
@@ -365,6 +371,29 @@ export default class UsersService extends BaseService {
       throw error;
     }
   }
+  async updatePasswordAsync(userId: number, oldPassword: string, newPassword: string) {
+    try{
+      if (!oldPassword || !newPassword) {
+        throw new Error("All fields are required.");
+      }
+
+      const user = await this.usersRepository.getUserById(userId);
+      if (!user) {
+        throw new Error("User not found.");
+      }
+
+      const isMatch = await bcrypt.compare(oldPassword, user.password);
+      if (!isMatch) {
+        throw new Error("Enter correct old password.");
+      }
+      const hashedPassword = await bcrypt.hash(newPassword, 10);
+
+      return await this.usersRepository.updatePassword(userId, hashedPassword); 
+    } catch (error) {
+      throw error;
+    }   
+  }
+
 
   // Validate all login data and make login
   async validateStudentLogin(): Promise<any> {

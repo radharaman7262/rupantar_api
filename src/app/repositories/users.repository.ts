@@ -583,6 +583,9 @@ async getReport(page_id: string): Promise<any> {
   async postReport(page_id: string, dataArray: any, reportFile: any): Promise<any> {
     try {
         const insertReportData = dataArray.map((item) => {
+          if (!item.stats || !item.description) {
+            throw new Error("Input Required.")
+          }
         const query = `INSERT INTO stats_master (stats, description, page_id, url, types) VALUES (?, ?, ?, ?, 'impact')`;
         const values = [item.stats, item.description, page_id, reportFile];
 
@@ -633,13 +636,13 @@ async getReport(page_id: string): Promise<any> {
     
     async updateReport(page_id: string, dataArray: any, reportFile: any): Promise<any> {
       try {
-        console.log('hi3')
         const updateReportData = dataArray.map((item) => {
-          console.log('hi4')
+          if (!item.stats || !item.description) {
+            throw new Error("Input Required.")
+          }
         const query = `UPDATE stats_master SET stats = ?, description = ?, url = ? WHERE id = ? AND page_id = ? AND types = 'impact'`;
         const values = [item.stats, item.description, reportFile, item.id, page_id];
         
-        console.log(query)
         return this.db.connectMysql().then(async (connection) => {
           return connection
             .execute(query,values)
@@ -674,6 +677,33 @@ async getReport(page_id: string): Promise<any> {
           .then((deleteById) => {
             return deleteById[0];
           });
+      });
+    } catch (error) {
+      throw error;
+    }
+  }
+
+  async getUserById(userId: number): Promise<any> {
+    try {
+      const query = `SELECT id, password FROM usermaster WHERE id = ? `;
+      return this.db.connectMysql().then(async (connection) => {
+        return connection.execute(query,[userId]).then((query) => {
+          return query[0][0]
+        });
+      });
+    
+    } catch (error) {
+      throw error;
+    }
+  }
+
+  async updatePassword(userId: number, hashedPassword: string): Promise<void> {
+    try {
+      const query = `UPDATE usermaster SET password = ? WHERE id = ?`;
+      return this.db.connectMysql().then(async (connection) => {
+        return connection.execute(query,[hashedPassword, userId]).then((query) => {
+          return query[0]
+        });
       });
     } catch (error) {
       throw error;
