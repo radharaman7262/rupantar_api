@@ -580,8 +580,8 @@ export default class UsersController extends BaseController {
   async updatePasswordAsync(req: Request & { user?: { id: number } }, res: Response): Promise<any> {
     try {
       const userId = req.user?.id;
-      const {oldPassword, newPassword, confirmPassword} = req.body;
-      const changedPasssword = await this.usersService.updatePasswordAsync(userId, oldPassword, newPassword, confirmPassword);
+      const {oldPassword, newPassword} = req.body;
+      const changedPasssword = await this.usersService.updatePasswordAsync(userId, oldPassword, newPassword);
 
       return res.status(200).json({
         isSuccess: true,

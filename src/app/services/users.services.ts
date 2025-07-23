@@ -371,14 +371,10 @@ export default class UsersService extends BaseService {
       throw error;
     }
   }
-  async updatePasswordAsync(userId: number, oldPassword: string, newPassword: string, confirmPassword: string) {
+  async updatePasswordAsync(userId: number, oldPassword: string, newPassword: string) {
     try{
-      if (!oldPassword || !newPassword || !confirmPassword) {
+      if (!oldPassword || !newPassword) {
         throw new Error("All fields are required.");
-      }
-
-      if (newPassword !== confirmPassword) {
-        throw new Error("Enter same password in both the fields.")
       }
 
       const user = await this.usersRepository.getUserById(userId);
@@ -388,7 +384,7 @@ export default class UsersService extends BaseService {
 
       const isMatch = await bcrypt.compare(oldPassword, user.password);
       if (!isMatch) {
-        return false;
+        throw new Error("Enter correct old password.");
       }
       const hashedPassword = await bcrypt.hash(newPassword, 10);
 
