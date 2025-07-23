@@ -234,17 +234,14 @@ export default class UsersController extends BaseController {
     try {
       const user = req.user;
       const adminId = user.id;
-      // const image = req.files.path;
       const {type, page, title, description, name, event, videoUrl,stats} = req.body;
 
       let finalImagePath = null;
 
       if (req.file) {
       const imagePath = req.file.path;
-      // console.log("imagePath", imagePath);
       
       const compressedPath = imagePath.replace(/(\.[\w\d_-]+)$/i, '-compressed.jpeg');
-      // console.log("compressedPath", compressedPath);
       
       
       await sharp(imagePath)
@@ -252,12 +249,10 @@ export default class UsersController extends BaseController {
       .toFile(compressedPath);
       
       finalImagePath = compressedPath;
-      // console.log("finalImagePath", finalImagePath);
     }
 
       const image =  req.file ? `uploads/${req.file.filename}` : null;
       const data = {type, page, imageUrl : finalImagePath, title, description, name, event, videoUrl,stats,adminId};
-      // const data = {type, page, imageUrl : image, title, description, name, event, videoUrl,stats,adminId};
       const result = await this.usersService.postAddContentAsync(data);
 
       return res.status(200).json({
