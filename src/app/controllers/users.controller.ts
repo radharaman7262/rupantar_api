@@ -597,6 +597,27 @@ export default class UsersController extends BaseController {
     }
   }
 
+  @route("/get-contact-info")
+  @before([verifyAuthorization, new VerifyTokenMiddleware().verifyToken])
+  @GET()
+  async getAdminContactInfoAsync(req: Request, res: Response): Promise<any> {
+    try {
+      const users = await this.usersService.getAdminContactInfoAsync();
+      return res.status(200).json({
+        isSuccess: true,
+        error: "",
+        data: users,
+      });
+    } catch (error) {
+        res.status(404).json({
+        error:404,
+        isSuccess: false,
+        message:  error.message || 'Data Not Found.',
+      });
+    }
+  }
+
+
   @route("/student_login")
   @GET()
   async student_login(req: Request, res: Response): Promise<any> {

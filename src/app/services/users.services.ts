@@ -394,6 +394,15 @@ export default class UsersService extends BaseService {
     }   
   }
 
+  async getAdminContactInfoAsync() {
+    try {
+      const a = await this.usersRepository.getAdminContactInfo();
+      return a;
+    } catch {
+      throw error;
+    }
+  }
+
 
   // Validate all login data and make login
   async validateStudentLogin(): Promise<any> {

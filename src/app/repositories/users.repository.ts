@@ -710,4 +710,20 @@ async getReport(page_id: string): Promise<any> {
     }
   }
 
+  async getAdminContactInfo(): Promise<any> {
+    try {
+      const adminData = `SELECT cm.email, cm.full_name, cm.phone, cm.message, dm.name from contact_master cm JOIN department_master dm on cm.departmentId = dm.id `;
+
+      return this.db.connectMysql().then(async (connection) => {
+        return connection
+          .execute(adminData)
+          .then((adminData) => {
+            return adminData[0];
+          });
+      });
+    } catch (error) {
+        throw error;
+      }
+  }
+
 }
