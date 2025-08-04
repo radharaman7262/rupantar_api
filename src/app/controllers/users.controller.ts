@@ -257,7 +257,7 @@ export default class UsersController extends BaseController {
         if (files?.pdf?.[0]) {
           finalVideoUrl = `uploads/${files.pdf[0].filename}`;
         } else {
-          finalVideoUrl = null;
+          throw new Error('File required.')
         }
       } else {
         finalVideoUrl = req.body.videoUrl;
@@ -359,14 +359,14 @@ export default class UsersController extends BaseController {
     }
   }
   
-  @route("/edit-content/:type/:id")
+  @route("/edit-content/:id")
   @before([upload.fields([{ name: "image", maxCount: 1 }, { name: "pdf", maxCount: 1 }]),verifyAuthorization, new VerifyTokenMiddleware().verifyToken])
   @PATCH()
   async editContentAsync(req: Request & { user?: { id: number } }, res: Response): Promise<any> {
     try {
       const user = req.user;
       const adminId = user.id;
-      const type = req.params.type as string;
+      const type = req.body.types;
       const id = req.params.id as string;      
       // const image =  req.file ? `uploads/${req.file.filename}` : null;
       const files = req.files as { [fieldname: string]: Express.Multer.File[] } | undefined;
