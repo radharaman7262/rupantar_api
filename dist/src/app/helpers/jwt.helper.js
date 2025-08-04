@@ -18,10 +18,10 @@ class JWTHelper {
         this.generateToken = (userdata) => __awaiter(this, void 0, void 0, function* () {
             // Create a user token
             const accessToken = jsonwebtoken_1.default.sign(userdata, process.env.ACCESS_TOKEN_PRIVATE_KEY, {
-                expiresIn: process.env.ACCESS_TOKEN_TTL,
+                expiresIn: '1d',
             });
             const refreshToken = jsonwebtoken_1.default.sign(userdata, process.env.REFRESH_TOKEN_PRIVATE_KEY, {
-                expiresIn: process.env.REFRESH_TOKEN_TTL,
+                expiresIn: '1d',
             });
             return Promise.resolve({
                 accessToken: accessToken,
@@ -31,7 +31,7 @@ class JWTHelper {
         this.generateAccessToken = (userdata) => __awaiter(this, void 0, void 0, function* () {
             // Create a user token
             const accessToken = jsonwebtoken_1.default.sign(userdata, process.env.ACCESS_TOKEN_PRIVATE_KEY, {
-                expiresIn: process.env.ACCESS_TOKEN_TTL,
+                expiresIn: '1d',
             });
             return Promise.resolve({
                 accessToken: accessToken,

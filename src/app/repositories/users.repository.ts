@@ -2,6 +2,7 @@ import { clearGlobalAppDefaultCred } from "firebase-admin/lib/app/credential-fac
 import UsersModel from "../models/users.model";
 import CommonRepository from "./common.repository";
 import { statsArray } from "../services/enum";
+import { ziiei_blogs_casestudy } from "../services/enum";
 import 'dotenv/config';
 export default class UserRepository extends CommonRepository<UsersModel> {
   public db: any;
@@ -30,6 +31,24 @@ export default class UserRepository extends CommonRepository<UsersModel> {
         const existingTypes = typesResult.map((row: any) => row.types);
 
         if (existingTypes.includes(type)) {
+          if (page === 'initiatives_ziiei' && type === 'related_blogs') {
+              const [contentData]: any = await connection.execute(
+                TodayWinStudentDetailsResponse + ` AND types = ?`,
+                [page, type]
+              );
+              const newData = contentData.map((item: any) => {
+              const match = ziiei_blogs_casestudy.find(
+                (entry) => entry.related_blogs === item.id
+              );
+
+              return {
+                ...item,
+                page_called: match?.page_called ?? null
+              };
+            });
+            return newData;
+          }
+
           TodayWinStudentDetailsResponse += ` AND types = ? `;
           return await connection
             .execute(TodayWinStudentDetailsResponse, [page,type])
@@ -495,7 +514,9 @@ async editContent(data: any, type: string, id: string, adminId: number): Promise
       values = [data.stats, data.description, type, id];
     } else {
       query = `UPDATE content_master SET title = ?, description = ?, name = ?, event = ?, imageUrl = ?, videoUrl = ?,  createdBy = ?, updatedBy = ? WHERE types = ? AND id = ?`;
-      values = [data.title, data.description, data.name, data.event, data.imageUrl, data.videoUrl, adminId, adminId, type, id];
+      // values = [data.title, data.description, data.name, data.event, data.imageUrl, data.videoUrl, adminId, adminId, type, id];
+      values = [ data.title ?? null, data.description ?? null, data.name ?? null, data.event ?? null, data.imageUrl ?? null, 
+        data.videoUrl ?? null, adminId, adminId, type, id ];
     }
 
     return this.db.connectMysql().then(async (connection) => {
