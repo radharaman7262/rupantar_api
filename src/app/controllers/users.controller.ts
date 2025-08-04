@@ -228,7 +228,7 @@ export default class UsersController extends BaseController {
   }
 
   @route("/add-content")
-  @before([upload.single("image"),verifyAuthorization, new VerifyTokenMiddleware().verifyToken])
+  @before([upload.fields([{ name: "image", maxCount: 1 }, { name: "pdf", maxCount: 1 }]),verifyAuthorization, new VerifyTokenMiddleware().verifyToken])
   @POST()
   async postAddContentAsync(req: Request & { file?: Express.Multer.File, user?: { id: number } }, res: Response): Promise<any> {
     try {
@@ -236,10 +236,11 @@ export default class UsersController extends BaseController {
       const adminId = user.id;
       const {type, page, title, description, name, event, videoUrl,stats} = req.body;
 
-      let finalImagePath = null;
+      let finalImagePath = null;      
+      const files = req.files as { [fieldname: string]: Express.Multer.File[] } | undefined;
 
-      if (req.file) {
-      const imagePath = req.file.path;
+      if (files?.image?.[0]) {
+      const imagePath = files.image[0].path;
       
       const compressedPath = imagePath.replace(/(\.[\w\d_-]+)$/i, '-compressed.jpeg');
       
@@ -250,9 +251,20 @@ export default class UsersController extends BaseController {
       
       finalImagePath = compressedPath;
     }
+      let finalVideoUrl;
+      
+      if (page === "impact" && type === "downloads") {
+        if (files?.pdf?.[0]) {
+          finalVideoUrl = `uploads/${files.pdf[0].filename}`;
+        } else {
+          finalVideoUrl = null;
+        }
+      } else {
+        finalVideoUrl = req.body.videoUrl;
+      }
 
-      const image =  req.file ? `uploads/${req.file.filename}` : null;
-      const data = {type, page, imageUrl : finalImagePath, title, description, name, event, videoUrl,stats,adminId};
+      const image =  files?.image?.[0] ? `uploads/${files.image[0].filename}` : null;
+      const data = {type, page, imageUrl : finalImagePath, title, description, name, event, videoUrl: finalVideoUrl,stats,adminId};
       const result = await this.usersService.postAddContentAsync(data);
 
       return res.status(200).json({
@@ -261,7 +273,6 @@ export default class UsersController extends BaseController {
         message:  'Data added successfully.',
       });
     } catch (error) {
-      // this.appException.handleException(error, res);
       res.status(400).json({
         error:400,
         isSuccess: false,
@@ -349,7 +360,7 @@ export default class UsersController extends BaseController {
   }
   
   @route("/edit-content/:type/:id")
-  @before([upload.single("image"),verifyAuthorization, new VerifyTokenMiddleware().verifyToken])
+  @before([upload.fields([{ name: "image", maxCount: 1 }, { name: "pdf", maxCount: 1 }]),verifyAuthorization, new VerifyTokenMiddleware().verifyToken])
   @PATCH()
   async editContentAsync(req: Request & { user?: { id: number } }, res: Response): Promise<any> {
     try {
@@ -357,17 +368,27 @@ export default class UsersController extends BaseController {
       const adminId = user.id;
       const type = req.params.type as string;
       const id = req.params.id as string;      
-      const image =  req.file ? `uploads/${req.file.filename}` : null;
+      // const image =  req.file ? `uploads/${req.file.filename}` : null;
+      const files = req.files as { [fieldname: string]: Express.Multer.File[] } | undefined;
+      const image = files?.image?.[0] ? `uploads/${files.image[0].filename}` : null;
+
+      let finalVideoUrl;
+      if ( type === "downloads") {
+        finalVideoUrl = files?.pdf?.[0] ? `uploads/${files.pdf[0].filename}` : null;
+      } else {
+        finalVideoUrl = req.body.videoUrl;
+      }
+
       if (type == "reach" || type == "impact") {
         const {stats,description} = req.body;
         const data = {stats,description};
         const update = await this.usersService.editContentAsync(data,type,id);
       }
       else{
-        let {title,description,name,event,imageUrl,videoUrl} = req.body;
+        let {title,description,name,event,imageUrl} = req.body;
         if (image)  imageUrl = image;
       
-        const data = {title,description,name,event,imageUrl,videoUrl};
+        const data = {title,description,name,event,imageUrl,videoUrl: finalVideoUrl};
         const update = await this.usersService.editContentAsync(data,type,id,adminId);
       }
       return res.status(200).json({
@@ -376,7 +397,6 @@ export default class UsersController extends BaseController {
         message: "Content updated successfully",
       });
     } catch (error) {
-      // this.appException.handleException(error, res);
         res.status(404).json({
         error:404,
         isSuccess: false,
