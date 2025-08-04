@@ -13,6 +13,7 @@ export default class UserRepository extends CommonRepository<UsersModel> {
 
   async getContent(type: string, page: string): Promise<any> {
     try {
+      //const test = 1;
       const connection = await this.db.connectMysql();
       // const [pagesResult]: any = await connection.execute(`SELECT DISTINCT(page) FROM content_master`);
       // console.log(pagesResult)
