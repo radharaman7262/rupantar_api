@@ -24,6 +24,8 @@ export default class UsersService extends BaseService {
       for (const item of a) {
         if (item.imageUrl == 0) item.imageUrl = null;
         else item.imageUrl = imageURL + item.imageUrl;
+
+        if (page === "impact" && type === "downloads") item.videoUrl = imageURL + item.videoUrl;
       }
       return a;
     } catch {
