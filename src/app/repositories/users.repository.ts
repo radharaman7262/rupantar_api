@@ -26,7 +26,7 @@ export default class UserRepository extends CommonRepository<UsersModel> {
       if (existingPages.includes(page)) {
         
         // TodayWinStudentDetailsResponse = ` SELECT types as type, page, imageUrl, title, description, event, name, videoUrl FROM content_master WHERE page = ? `;
-        TodayWinStudentDetailsResponse = ` SELECT id, types as type, page, imageUrl, title, description, event, name, videoUrl, page_id, section_id, status FROM content_master WHERE page_id = (Select id from page_master where slug = ?) `;
+        TodayWinStudentDetailsResponse = ` SELECT id, types as type, page, imageUrl, title, description, event, name, videoUrl, page_id, section_id, status FROM content_master WHERE page_id = (Select id from page_master where slug = ?) AND status = 1 `;
 
         const [typesResult]: any = await connection.execute(`SELECT DISTINCT(types) FROM content_master WHERE page = ? `,[page]);
         const existingTypes = typesResult.map((row: any) => row.types);
@@ -52,8 +52,8 @@ export default class UserRepository extends CommonRepository<UsersModel> {
 
           TodayWinStudentDetailsResponse += ` AND types = ? `;
           return await connection
-            .execute(TodayWinStudentDetailsResponse, [page,type])
-            .then((TodayWinStudentDetailsResponse) => {
+          .execute(TodayWinStudentDetailsResponse, [page,type])
+          .then((TodayWinStudentDetailsResponse) => {
               return TodayWinStudentDetailsResponse[0];
             });
           }
@@ -81,7 +81,7 @@ export default class UserRepository extends CommonRepository<UsersModel> {
       const ReachDetails = ` SELECT sm.id as id, sm.stats as stats, sm.description as description, sm.url as url FROM stats_master sm
         JOIN section_master sec ON sm.section_id = sec.id
         JOIN page_master pm ON sec.page_id = pm.id
-        WHERE sec.slug = ? AND pm.slug = ? `;
+        WHERE sec.slug = ? AND pm.slug = ? AND status = 1 `;
       return this.db.connectMysql().then(async (connection) => {
         return connection
           .execute(ReachDetails,[type,page])
@@ -99,7 +99,7 @@ export default class UserRepository extends CommonRepository<UsersModel> {
       const ImpactDetails = `SELECT sm.id as id, sm.stats as stats, sm.description as description, sm.url as url FROM stats_master sm
         JOIN section_master sec ON sm.section_id = sec.id
         JOIN page_master pm ON sec.page_id = pm.id
-        WHERE sec.slug = ? AND pm.slug = ? `;
+        WHERE sec.slug = ? AND pm.slug = ? AND status = 1 `;
       return this.db.connectMysql().then(async (connection) => {
         return connection
           .execute(ImpactDetails,[type,page])
@@ -159,7 +159,7 @@ export default class UserRepository extends CommonRepository<UsersModel> {
   async getPageTypes(page: string): Promise<any> {
     try {
       // const pageTypes = `select distinct(types) from content_master where page = ? `;
-      const pageTypes = `SELECT DISTINCT s.slug AS types
+      const pageTypes = `SELECT DISTINCT s.slug AS types, s.id AS section_id
         FROM content_master cm
         JOIN section_master s ON cm.section_id = s.id
         JOIN page_master pm ON s.page_id = pm.id
