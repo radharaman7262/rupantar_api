@@ -400,11 +400,12 @@ export default class UserRepository extends CommonRepository<UsersModel> {
   async getAdminContent(): Promise<any> {
     try {
       // const adminData = `SELECT id, types as type, page, imageUrl, title, description, event, name, videoUrl FROM content_master order by page`;
-      const adminData = ` SELECT cm.id,cm.types AS type,cm.page,cm.imageUrl,cm.title,cm.description,cm.event,cm.name,cm.videoUrl,cm.section_id,
-        cm.page_id,sm.name AS section_name,pm.name AS page_name FROM content_master cm
+      const adminData = `SELECT cm.id,cm.types AS type,cm.page,cm.status,cm.imageUrl,cm.title,cm.description,cm.event,cm.name,cm.videoUrl,
+        cm.section_id, cm.page_id,sm.name AS section_name,pm.name AS page_name FROM content_master cm
         LEFT JOIN section_master sm ON cm.section_id = sm.id
         LEFT JOIN page_master pm ON cm.page_id = pm.id
-        ORDER BY cm.page `;
+		    WHERE cm.status IN (0, 1)
+        ORDER BY cm.page`;
 
       return this.db.connectMysql().then(async (connection) => {
         return connection
