@@ -570,10 +570,26 @@ async postAddType(data: any, adminId: number): Promise<any> {
   }
 }
 
+async getAllReports(): Promise<any> {
+  try {
+
+      let report = `SELECT page_id, id, types, status, stats, description, url from stats_master WHERE types = "impact" AND url != 'NULL' AND status != 2 ORDER BY page_id`;
+
+          return this.db.connectMysql().then(async (connection) => {
+            return connection
+          .execute(report)
+          .then((report) => {
+            return report[0];
+          });
+        });
+    } catch (error) {
+      throw error;
+    }
+  }
 async getReport(page_id: string): Promise<any> {
   try {
 
-      let report = `SELECT page_id, id, types, stats, description, url from stats_master WHERE page_id = ? AND types = "impact" `;
+      let report = `SELECT page_id, id, types, status, stats, description, url from stats_master WHERE page_id = ? AND types = "impact" AND status != 2`;
 
           return this.db.connectMysql().then(async (connection) => {
             return connection

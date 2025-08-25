@@ -484,6 +484,28 @@ export default class UsersController extends BaseController {
     }
   }
 
+  @route("/all-reports")
+  @before([verifyAuthorization, new VerifyTokenMiddleware().verifyToken])
+  @GET()
+  async getAllReportsAsync(req: Request, res: Response): Promise<any> {
+    try {
+      // const page_id = req.params.page_id as string;
+      const users = await this.usersService.getAllReportsAsync();
+      return res.status(200).json({
+        isSuccess: true,
+        error: "",
+        data: users,
+      });
+    } catch (error) {
+      // this.appException.handleException(error, res);
+        res.status(404).json({
+        error:404,
+        isSuccess: false,
+        message:  error.message || 'Data Not Found.',
+      });
+    }
+  }
+
   @route("/add-report/:page_id")
   @before([upload.single("reportFile"),verifyAuthorization, new VerifyTokenMiddleware().verifyToken])
   @POST()
