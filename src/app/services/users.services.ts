@@ -328,6 +328,21 @@ export default class UsersService extends BaseService {
     }
   }
 
+  async getAllReportsAsync() {
+    try {
+      const a = await this.usersRepository.getAllReports();
+      const reportURL = process.env.IMAGE_URL || "";
+
+      for (const item of a) {
+        if (item.url == 0) item.url = null;
+        else item.url = reportURL + item.url;
+      }
+      return a;
+    } catch {
+      throw error;
+    }
+  }
+
   async postReportAsync(page_id: string, dataArray: any, reportFile: any) {
     try {
       if (!reportFile) {
