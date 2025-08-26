@@ -74,8 +74,10 @@ export default class App {
       cors({
         origin: "*",
         methods: "GET,HEAD,PUT,PATCH,POST,DELETE",
-        "Access-Control-Allow-Headers": true,
-        "Access-Control-Allow-Credentials": true,
+        // "Access-Control-Allow-Headers": true,
+        // "Access-Control-Allow-Credentials": true,
+        allowedHeaders: ["Content-Type", "Authorization"],
+        credentials: true,
       })
     );
 
