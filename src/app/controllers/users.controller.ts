@@ -1,13 +1,16 @@
-import { before, controller, DELETE, GET, PATCH, POST, route } from "awilix-express";
+import { before, controller, DELETE, GET, PATCH, POST, PUT, route } from "awilix-express";
 import { Request, Response } from "express";
 import BaseController from "./base.controller";
 import multer from 'multer';
 import JWTHelper from "../helpers/jwt.helper";
+import jwt from 'jsonwebtoken';
 import verifyAuthorization from "../middlewares/verifyAuthorization";
 import VerifyTokenMiddleware from "../middlewares/verifyToken";
 import App from "../app";
 import { upload } from "../app"; 
 import nodemailer from "nodemailer";
+import { error } from "console";
+import sharp from "sharp";
 
 function toSlug(text: string): string {
   return text
@@ -21,15 +24,17 @@ function toSlug(text: string): string {
 @route("/api/users")
 export default class UsersController extends BaseController {
   usersService: any;
+  usersRepository: any;
   appException: any;
   response: any;
   JWTHelper: any;
   //verifyToken: any;
 
-  constructor(usersService, appException) {
+  constructor(usersService, usersRepository, appException) {
     super();
 
     this.usersService = usersService;
+    this.usersRepository = usersRepository;
     this.appException = appException;
     //this.JWTHelper = new JWTHelper();
   }
@@ -223,14 +228,43 @@ export default class UsersController extends BaseController {
   }
 
   @route("/add-content")
-  @before([upload.single("image"),verifyAuthorization, new VerifyTokenMiddleware().verifyToken])
+  @before([upload.fields([{ name: "image", maxCount: 1 }, { name: "pdf", maxCount: 1 }]),verifyAuthorization, new VerifyTokenMiddleware().verifyToken])
   @POST()
-  async postAddContentAsync(req: Request & { file?: Express.Multer.File }, res: Response): Promise<any> {
+  async postAddContentAsync(req: Request & { file?: Express.Multer.File, user?: { id: number } }, res: Response): Promise<any> {
     try {
-      // const image = req.files.path;
+      const user = req.user;
+      const adminId = user.id;
       const {type, page, title, description, name, event, videoUrl,stats} = req.body;
-      const image =  req.file ? `uploads/${req.file.filename}` : null;
-      const data = {type, page, imageUrl : image, title, description, name, event, videoUrl,stats};
+
+      let finalImagePath = null;      
+      const files = req.files as { [fieldname: string]: Express.Multer.File[] } | undefined;
+
+      if (files?.image?.[0]) {
+      const imagePath = files.image[0].path;
+      
+      const compressedPath = imagePath.replace(/(\.[\w\d_-]+)$/i, '-compressed.jpeg');
+      
+      
+      await sharp(imagePath)
+      .jpeg({ quality: 70 })
+      .toFile(compressedPath);
+      
+      finalImagePath = compressedPath;
+    }
+      let finalVideoUrl;
+      
+      if (page === "impact" && type === "downloads") {
+        if (files?.pdf?.[0]) {
+          finalVideoUrl = `uploads/${files.pdf[0].filename}`;
+        } else {
+          throw new Error('File required.')
+        }
+      } else {
+        finalVideoUrl = req.body.videoUrl;
+      }
+
+      const image =  files?.image?.[0] ? `uploads/${files.image[0].filename}` : null;
+      const data = {type, page, imageUrl : finalImagePath, title, description, name, event, videoUrl: finalVideoUrl,stats,adminId};
       const result = await this.usersService.postAddContentAsync(data);
 
       return res.status(200).json({
@@ -239,7 +273,6 @@ export default class UsersController extends BaseController {
         message:  'Data added successfully.',
       });
     } catch (error) {
-      // this.appException.handleException(error, res);
       res.status(400).json({
         error:400,
         isSuccess: false,
@@ -326,25 +359,37 @@ export default class UsersController extends BaseController {
     }
   }
   
-  @route("/edit-content/:type/:id")
-  @before([upload.single("image"),verifyAuthorization, new VerifyTokenMiddleware().verifyToken])
+  @route("/edit-content/:id")
+  @before([upload.fields([{ name: "image", maxCount: 1 }, { name: "pdf", maxCount: 1 }]),verifyAuthorization, new VerifyTokenMiddleware().verifyToken])
   @PATCH()
-  async editContentAsync(req: Request, res: Response): Promise<any> {
+  async editContentAsync(req: Request & { user?: { id: number } }, res: Response): Promise<any> {
     try {
-      const type = req.params.type as string;
+      const user = req.user;
+      const adminId = user.id;
+      const type = req.body.types;
       const id = req.params.id as string;      
-      const image =  req.file ? `uploads/${req.file.filename}` : null;
+      // const image =  req.file ? `uploads/${req.file.filename}` : null;
+      const files = req.files as { [fieldname: string]: Express.Multer.File[] } | undefined;
+      const image = files?.image?.[0] ? `uploads/${files.image[0].filename}` : null;
+
+      let finalVideoUrl;
+      if ( type === "downloads") {
+        finalVideoUrl = files?.pdf?.[0] ? `uploads/${files.pdf[0].filename}` : null;
+      } else {
+        finalVideoUrl = req.body.videoUrl;
+      }
+
       if (type == "reach" || type == "impact") {
         const {stats,description} = req.body;
         const data = {stats,description};
         const update = await this.usersService.editContentAsync(data,type,id);
       }
       else{
-        let {title,description,name,event,imageUrl,videoUrl} = req.body;
+        let {title,description,name,event,imageUrl} = req.body;
         if (image)  imageUrl = image;
       
-        const data = {title,description,name,event,imageUrl,videoUrl};
-        const update = await this.usersService.editContentAsync(data,type,id);
+        const data = {title,description,name,event,imageUrl,videoUrl: finalVideoUrl};
+        const update = await this.usersService.editContentAsync(data,type,id,adminId);
       }
       return res.status(200).json({
         isSuccess: true,
@@ -352,7 +397,6 @@ export default class UsersController extends BaseController {
         message: "Content updated successfully",
       });
     } catch (error) {
-      // this.appException.handleException(error, res);
         res.status(404).json({
         error:404,
         isSuccess: false,
@@ -364,13 +408,15 @@ export default class UsersController extends BaseController {
   @route("/add-page")
   @before([verifyAuthorization, new VerifyTokenMiddleware().verifyToken])
   @POST()
-  async postAddPageAsync(req: Request, res: Response): Promise<any> {
+  async postAddPageAsync(req: Request & { user?: { id: number } }, res: Response): Promise<any> {
     try {
+      const user = req.user;
+      const adminId = user.id;
       const {name} = req.body;
       const slug = toSlug(name)
       let data = {name,slug};
       // console.log(data)
-      const result = await this.usersService.postAddPageAsync(data);
+      const result = await this.usersService.postAddPageAsync(data,adminId);
 
       return res.status(200).json({
         isSuccess: true,
@@ -391,13 +437,15 @@ export default class UsersController extends BaseController {
   @route("/add-type")
   @before([verifyAuthorization, new VerifyTokenMiddleware().verifyToken])
   @POST()
-  async postAddTypeAsync(req: Request, res: Response): Promise<any> {
+  async postAddTypeAsync(req: Request & { user?: { id: number } }, res: Response): Promise<any> {
     try {
+      const user = req.user;
+      const adminId = user.id;
       const {name,page_id} = req.body;
       const slug = toSlug(name)
       let data = {name,slug,page_id};
       // console.log(data)
-      const result = await this.usersService.postAddTypeAsync(data);
+      const result = await this.usersService.postAddTypeAsync(data,adminId);
 
       return res.status(200).json({
         isSuccess: true,
@@ -413,6 +461,204 @@ export default class UsersController extends BaseController {
       });
     }
   }
+
+  @route("/get-report/:page_id")
+  @before([verifyAuthorization, new VerifyTokenMiddleware().verifyToken])
+  @GET()
+  async getReportAsync(req: Request, res: Response): Promise<any> {
+    try {
+      const page_id = req.params.page_id as string;
+      const users = await this.usersService.getReportAsync(page_id);
+      return res.status(200).json({
+        isSuccess: true,
+        error: "",
+        data: users,
+      });
+    } catch (error) {
+      // this.appException.handleException(error, res);
+        res.status(404).json({
+        error:404,
+        isSuccess: false,
+        message:  error.message || 'Data Not Found.',
+      });
+    }
+  }
+
+  @route("/all-reports")
+  @before([verifyAuthorization, new VerifyTokenMiddleware().verifyToken])
+  @GET()
+  async getAllReportsAsync(req: Request, res: Response): Promise<any> {
+    try {
+      // const page_id = req.params.page_id as string;
+      const users = await this.usersService.getAllReportsAsync();
+      return res.status(200).json({
+        isSuccess: true,
+        error: "",
+        data: users,
+      });
+    } catch (error) {
+      // this.appException.handleException(error, res);
+        res.status(404).json({
+        error:404,
+        isSuccess: false,
+        message:  error.message || 'Data Not Found.',
+      });
+    }
+  }
+
+  @route("/add-report/:page_id")
+  @before([upload.single("reportFile"),verifyAuthorization, new VerifyTokenMiddleware().verifyToken])
+  @POST()
+  async postReportAsync(req: Request & { file?: Express.Multer.File }, res: Response): Promise<any> {
+    try {
+      const page_id = req.params.page_id as string;
+      const {dataArray} = req.body;      
+      if (dataArray.length === 0) {
+        throw new Error("Data Input Required");        
+      }
+      const parsedDataArray = JSON.parse(dataArray);
+      // const reportFile =  req.file ? `uploads/${req.file.filename}` : null;
+      const getPageName = await this.usersRepository.getPageName(page_id);
+      const fileName = getPageName[0].slug.split('_').pop();
+
+      const reportFile =  req.file ? `uploads/reports/${fileName.toUpperCase()}/${fileName.toUpperCase()}_REPORT.pdf` : null;
+
+      const result = await this.usersService.postReportAsync(page_id,parsedDataArray,reportFile);
+
+      return res.status(200).json({
+        isSuccess: true,
+        error: "",
+        message:  'Data added successfully.',
+      });
+    } catch (error) {
+      // this.appException.handleException(error, res);
+      res.status(400).json({
+        error:400,
+        isSuccess: false,
+        message: error.message || 'Something went wrong.',
+      });
+    }
+  }
+
+  @route("/get-report-by-id/:page_id")
+  @before([verifyAuthorization, new VerifyTokenMiddleware().verifyToken])
+  @GET()
+  async getReportByIdAsync(req: Request, res: Response): Promise<any> {
+    try {
+      const page_id = req.params.page_id as string;
+      const users = await this.usersService.getReportByIdAsync(page_id);
+      return res.status(200).json({
+        // isSuccess: true,
+        // error: "",
+        data: users,
+      });
+    } catch (error) {
+      // this.appException.handleException(error, res);
+        res.status(404).json({
+        error:404,
+        isSuccess: false,
+        message:  error.message || 'Data Not Found.',
+      });
+    }
+  }
+
+  @route("/edit-report/:page_id")
+  @before([upload.single("reportFile"),verifyAuthorization, new VerifyTokenMiddleware().verifyToken])
+  @PUT()
+  async updateReportAsync(req: Request & { file?: Express.Multer.File }, res: Response): Promise<any> {
+    try {
+      const page_id = req.params.page_id as string;
+      const dataArray = req.body.dataArray;      
+      if (dataArray.length === 0) {
+        throw new Error("Data Input Required");        
+      }
+      const parsedDataArray = typeof dataArray === 'string' ? JSON.parse(dataArray) : dataArray;
+      const getPageName = await this.usersRepository.getPageName(page_id);
+      const fileName = getPageName[0].slug.split('_').pop();
+
+      const reportFile =  req.file ? `uploads/reports/${fileName.toUpperCase()}/${fileName.toUpperCase()}_REPORT.pdf` : null;
+      const result = await this.usersService.updateReportAsync(page_id,parsedDataArray,reportFile);
+
+      return res.status(200).json({
+        isSuccess: true,
+        error: "",
+        message:  'Data updated successfully.',
+      });
+    } catch (error) {
+      // this.appException.handleException(error, res);
+      res.status(400).json({
+        error:400,
+        isSuccess: false,
+        message: error.message || 'Something went wrong.',
+      });
+    }
+  }
+
+  @route("/delete-report/:id")
+  @before([verifyAuthorization, new VerifyTokenMiddleware().verifyToken])
+  @DELETE()
+  async deleteReportAsync(req: Request, res: Response): Promise<any> {
+    try {
+      const id = req.params.id as string;
+      
+      const users = await this.usersService.deleteReportAsync(id);
+      return res.status(200).json({
+        isSuccess: true,
+        error: "",
+        message: 'Data deleted successfully.'
+      });
+    } catch (error) {
+      res.status(404).json({
+        error:404,
+        isSuccess: false,
+        message:  error.message || 'Data Not Found.',
+      });
+    }
+  }
+  
+  @route("/change-password")
+  @before([verifyAuthorization, new VerifyTokenMiddleware().verifyToken])
+  @POST()
+  async updatePasswordAsync(req: Request & { user?: { id: number } }, res: Response): Promise<any> {
+    try {
+      const userId = req.user?.id;
+      const {oldPassword, newPassword} = req.body;
+      const changedPasssword = await this.usersService.updatePasswordAsync(userId, oldPassword, newPassword);
+
+      return res.status(200).json({
+        isSuccess: true,
+        error: "",
+        message:  'Password updated successfully.',
+      });
+    } catch (error) {
+      res.status(401).json({
+        isSuccess: false,
+        error: "Invalid Credentials",
+        message: error.message || 'Something went wrong.',
+      });
+    }
+  }
+
+  @route("/get-contact-info")
+  @before([verifyAuthorization, new VerifyTokenMiddleware().verifyToken])
+  @GET()
+  async getAdminContactInfoAsync(req: Request, res: Response): Promise<any> {
+    try {
+      const users = await this.usersService.getAdminContactInfoAsync();
+      return res.status(200).json({
+        isSuccess: true,
+        error: "",
+        data: users,
+      });
+    } catch (error) {
+        res.status(404).json({
+        error:404,
+        isSuccess: false,
+        message:  error.message || 'Data Not Found.',
+      });
+    }
+  }
+
 
   @route("/student_login")
   @GET()
