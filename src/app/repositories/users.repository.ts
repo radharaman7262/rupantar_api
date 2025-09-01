@@ -573,7 +573,7 @@ async postAddType(data: any, adminId: number): Promise<any> {
 async getAllReports(): Promise<any> {
   try {
 
-      let report = `SELECT page_id, id, types, status, stats, description, url from stats_master WHERE types = "impact" AND url != 'NULL' AND status != 2 ORDER BY page_id`;
+      let report = `SELECT page_id, id, types, status, stats, description, url from stats_master WHERE types = "impact" AND url != 'NULL' AND status = 1 ORDER BY page_id`;
 
           return this.db.connectMysql().then(async (connection) => {
             return connection
@@ -589,7 +589,7 @@ async getAllReports(): Promise<any> {
 async getReport(page_id: string): Promise<any> {
   try {
 
-      let report = `SELECT page_id, id, types, status, stats, description, url from stats_master WHERE page_id = ? AND types = "impact" AND status != 2`;
+      let report = `SELECT page_id, id, types, status, stats, description, url from stats_master WHERE page_id = ? AND types = "impact" AND status = 1`;
 
           return this.db.connectMysql().then(async (connection) => {
             return connection
@@ -625,7 +625,7 @@ async getReport(page_id: string): Promise<any> {
           if (!item.stats || !item.description) {
             throw new Error("Input Required.")
           }
-        const query = `INSERT INTO stats_master (stats, description, page_id, url, types) VALUES (?, ?, ?, ?, 'impact')`;
+        const query = `INSERT INTO stats_master (stats, description, page_id, url, types, status) VALUES (?, ?, ?, ?, 'impact', 1)`;
         const values = [item.stats, item.description, page_id, reportFile];
 
         return this.db.connectMysql().then(async (connection) => {
@@ -658,7 +658,7 @@ async getReport(page_id: string): Promise<any> {
     try {
        let getByIdDetails =null;
 
-          getByIdDetails = `SELECT id, stats, description, url, page_id from stats_master WHERE page_id = ? and types = 'impact' `;
+          getByIdDetails = `SELECT id, stats, description, url, page_id from stats_master WHERE page_id = ? and types = 'impact' and status = 1`;
 
       return this.db.connectMysql().then(async (connection) => {
         return connection
