@@ -628,24 +628,24 @@ export default class UsersController extends BaseController {
 
       // const timestamp = Date.now();
       // const reportFile =  req.file ? `uploads/reports/${fileName.toUpperCase()}/${fileName.toUpperCase()}_REPORT_${timestamp}.pdf` : null;
-      // const result = await this.usersService.updateReportAsync(page_id,parsedDataArray,reportFile);
-       let reportFile: string | null = null;
-
+      let reportFile: string | null = null;
+      
       if (req.file) {
         const fs = require("fs");
         const path = require("path");
-
+        
         const timestamp = Date.now();
         const finalDir = `uploads/reports/${fileName.toUpperCase()}`;
         const finalPath = path.join(finalDir, `${fileName.toUpperCase()}_REPORT.pdf`);
-
+        
         fs.mkdirSync(finalDir, { recursive: true });
-
+        
         fs.renameSync(req.file.path, finalPath);
-
+        
         reportFile = finalPath;
       }
-
+      const result = await this.usersService.updateReportAsync(page_id,parsedDataArray,reportFile);
+      
       return res.status(200).json({
         isSuccess: true,
         error: "",
