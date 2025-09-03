@@ -1,6 +1,10 @@
 import BaseService from "./base.service";
 import JWTHelper from "../helpers/jwt.helper";
+import bcrypt from "bcrypt";
 import { error } from "console";
+import nodemailer from "nodemailer";
+import 'dotenv/config';
+import { page } from "./enum";
 
 export default class UsersService extends BaseService {
   private usersRepository: any;
@@ -12,33 +16,410 @@ export default class UsersService extends BaseService {
   }
 
   async getAllAsync(type: string, page: string) {
-    try{
-      // return await this.usersRepository.getContent(type);
-      const a = await this.usersRepository.getContent(type,page);
+    try {
+      const a = await this.usersRepository.getContent(type, page);
+
+      const imageURL = process.env.IMAGE_URL || "";
+
+      for (const item of a) {
+        if (item.imageUrl == 0) item.imageUrl = null;
+        else item.imageUrl = imageURL + item.imageUrl;
+
+        if (page === "impact" && type === "downloads") item.videoUrl = imageURL + item.videoUrl;
+      }
+      return a;
+    } catch {
+      throw error;
+    }
+  }
+  async getReachAsync(type: string, page: string) {
+    const a = await this.usersRepository.getReachContent(type,page);
+
+    return a;
+  }
+
+  async getImpactAsync(type: string, page: string) {
+     try {
+      const a = await this.usersRepository.getImpactContent(type,page);
+
+      const imageURL = process.env.IMAGE_URL || "";
+
+      for (const item of a) {
+        item.url = imageURL + item.url;
+        // console.log(item.url)
+      }
+      return a;
+    } catch {
+      throw error;
+    }
+    // return await this.usersRepository.getImpactContent(type,page);
+  }
+
+  async getDepartmentIdAsync() {
+    return await this.usersRepository.getDepartmentId();
+  }
+  async getPagesAsync() {
+    return await this.usersRepository.getPages();
+  }
+  async getPageTypesAsync(page: string) {
+    return await this.usersRepository.getPageTypes(page);
+  }
+
+  async postSubmitResumeAsync(data: any) {
+    const {first_name, last_name, email, cv_url, phone, consent} = data;
+    if (!first_name || !last_name || !email || !cv_url || !consent) {
+      throw new Error("Missing required fields.");
+    }
+    const phone_regex = /^[6-9]\d{9}$/;
+    if (!phone_regex.test(phone)) {
+      throw new Error("Invalid phone number format.");
+    }
+    const email_regex = /^[a-z][a-zA-Z0-9._]+@[a-zA-Z0-9]+\.[a-zA-Z]{2,}$/;
+    if (!email_regex.test(email)) {
+      throw new Error("Invalid email format.");
+    }
+    return await this.usersRepository.postSubmitResume(data);
+  }
+
+  async sendEmail(to: string, subject: string, body: string) {
+    const transporter = nodemailer.createTransport({
+      service: "gmail",
+      auth: {
+        user: process.env.EMAIL_USER,
+        pass: process.env.EMAIL_PASSWORD
+      }
+    });
+    const mailOptions = {
+      from: process.env.EMAIL_USER,
+      to,
+      subject,
+      body,
+      html: `${body}`,
+    };
+    return transporter.sendMail(mailOptions);
+  }
+  async postContactAsync(
+    first_name: string,
+    last_name: string,
+    email: string,
+    phone: string,
+    message: string,
+    departmentId: any
+  ) {
+    const full_name = `${first_name} ${last_name}`;
+
+    const phone_regex = /^[6-9]\d{9}$/;
+    if (!phone_regex.test(phone)) {
+      throw new Error("Invalid phone number format.");
+    }
+
+    const email_regex = /^[a-z][a-zA-Z0-9._]+@[a-zA-Z0-9]+\.[a-zA-Z]{2,}$/;
+    if (!email_regex.test(email)) {
+      throw new Error("Invalid email format.");
+    }
+
+    if (
+      !first_name ||
+      !last_name ||
+      !email ||
+      !phone ||
+      !message ||
+      !departmentId
+    ) {
+      throw new Error("All fields are mandatory");
+    }
+
+    const validDepartment = await this.usersRepository.getDepartmentById(
+      departmentId
+    );
+    if (validDepartment.length === 0) {
+      throw new Error("Invalid department ID.");
+    }
+
+    const data = validDepartment[0];
+
+    const subject = `Contact Page Form from ${full_name}`;
+    const emailBody = `
+      Hi ${data.name} Department,<br><br>
       
-      // const imageURL = process.env.IMAGE_URL + a.imageUrl;
-      // a.imageUrl = imageURL;
+      Form Details: <br>
+      Name: ${full_name}, <br>
+      Email: ${email}, <br>
+      Mobile Number: ${phone}, <br>
+      Message: ${message} <br><br>
+
+      Regards, <br>
+      Rupantar <br>
+    `;
+
+    await this.sendEmail(data.email, subject, emailBody);
+    return await this.usersRepository.postContactForm(
+      full_name,
+      email,
+      phone,
+      message,
+      departmentId
+    );
+  }
+
+  async postLoginAsync(username: string, password: string) {
+    if (!username || !password) {
+      throw new Error("Username and password are required.");
+    }
+
+    const admin = await this.usersRepository.postLoggedIn(username, password);
+
+    const rows = admin[0];
+    if (!rows || rows.length === 0) {
+      throw new Error("User not found");
+    }
+
+    const hashedPassword = String(rows[0].password);
+
+    const isMatch = await bcrypt.compare(password, hashedPassword);
+
+    if (!isMatch) {
+      throw new Error("Invalid credentials");
+    }
+
+    const tokenPayload = {
+      id: rows[0].id || "1",
+      username: rows[0].username,
+    };
+
+    const { accessToken } = await this.JWTHelper.generateToken(tokenPayload);
+
+    return {
+      accessToken,
+      username: rows[0].username,
+    };
+  }
+
+  async postAddContentAsync(data: any) {
+    const {
+      type,
+      page,
+      title,
+      description,
+      name,
+      event,
+      videoUrl,
+      stats,
+      imageUrl,
+      adminId
+    } = data;
+    if (!type || !page) {
+      throw new Error("Missing required fields: type and page are mandatory.");
+    }
+
+    // if (page === "home" || page === "about" || page === "impact") {
+    //   if (type === "carousel") {
+    //     if (!imageUrl || !title || !description) {
+    //       throw new Error(
+    //         "Missing required fields for home/carousel: imageUrl, title, description"
+    //       );
+    //     }
+    //   } else if (
+    //     type === "about" ||
+    //     type === "roots" ||
+    //     type === "how_we_work" ||
+    //     type === "how_we_measure_impact"
+    //   ) {
+    //     if (!title || !description || !videoUrl) {
+    //       throw new Error("Missing required fields");
+    //     }
+    //   } else if (type === "initiative") {
+    //     if (!title || !description || !imageUrl) {
+    //       throw new Error("Missing required fields");
+    //     }
+    //   } else if (type === "reach" || type === "impact") {
+    //     if (!stats || !description) {
+    //       throw new Error("Missing required fields");
+    //     }
+    //   } else if (type === "woa") {
+    //     if (!name || !title || !description || !imageUrl) {
+    //       throw new Error("Missing required fields");
+    //     }
+    //   } else if (type === "lar" || type === "impact_blogs") {
+    //     if (!event || !title || !description || !imageUrl) {
+    //       throw new Error("Missing required fields");
+    //     }
+    //   } else if (type === "mission" || type === "five_bold_goals") {
+    //     if (!title || !description) {
+    //       throw new Error(`Missing required fields`);
+    //     }
+    //   }
+    // }
+    return await this.usersRepository.postAddContent(data);
+  }
+
+  async getAdminContentAsync() {
+    try {
+      const a = await this.usersRepository.getAdminContent();
+
       const imageURL = process.env.IMAGE_URL || "";
 
       for (const item of a) {
         item.imageUrl = imageURL + item.imageUrl;
       }
       return a;
-      // return [a];
-    }
-    catch{
+    } catch {
       throw error;
     }
   }
-  async getReachAsync(type: string) {
-    // return await this.usersRepository.getContent(type);
-    const a = await this.usersRepository.getReachContent(type);
 
-    // const imageURL = process.env.IMAGE_URL + a[0].imageUrl;
-    // a[0].imageUrl = imageURL;
-    return a;
-    // return [a];
+  async deleteContentAsync(type: string, id: string, status: string) {
+    try {
+      return await this.usersRepository.deleteAdminContent(type, id, status);
+    } catch {
+      throw error;
+    }
   }
+
+  async getByIdAsync(type: string, id: any) {
+    try {
+      const a = await this.usersRepository.getById(type, id);
+
+      if (!(type === "reach" || type === "impact")) {
+        const imageURL = process.env.IMAGE_URL || "";
+
+        // for (const item of a) {
+        //   if (item.imageUrl == 0) item.imageUrl = null;
+        //   else item.imageUrl = imageURL + item.imageUrl;
+        // }
+      }
+      if (!a[0]) {
+        throw error;
+      }
+      return a;
+    } catch {
+      throw error;
+    }
+  }
+
+  async editContentAsync(data: any, type: string, id: string, adminId: number) {
+    try {
+      return await this.usersRepository.editContent(data, type, id, adminId);
+    } catch (error) {
+      throw error;
+    }
+  }
+
+  async postAddPageAsync(data: any, adminId: number) {
+    return await this.usersRepository.postAddPage(data,adminId);
+  }
+
+  async postAddTypeAsync(data: any, adminId: number) {
+    return await this.usersRepository.postAddType(data,adminId);
+  }
+
+  async getReportAsync(page_id: string) {
+    try {
+      const a = await this.usersRepository.getReport(page_id);
+      const reportURL = process.env.IMAGE_URL || "";
+
+      for (const item of a) {
+        if (item.url == 0) item.url = null;
+        else item.url = reportURL + item.url;
+      }
+      return a;
+    } catch {
+      throw error;
+    }
+  }
+
+  async getAllReportsAsync() {
+    try {
+      const a = await this.usersRepository.getAllReports();
+      const reportURL = process.env.IMAGE_URL || "";
+
+      for (const item of a) {
+        if (item.url == 0) item.url = null;
+        else item.url = reportURL + item.url;
+      }
+      return a;
+    } catch {
+      throw error;
+    }
+  }
+
+  async postReportAsync(page_id: string, dataArray: any, reportFile: any) {
+    try {
+      if (!reportFile) {
+        // console.log('error report');
+        throw new Error("Upload the Report file");        
+      }
+      return await this.usersRepository.postReport(page_id,dataArray,reportFile);
+    } catch (error) {
+      throw error;
+    }
+  }
+
+  async getReportByIdAsync(page_id: string) {
+    try {
+      const a = await this.usersRepository.getReportById(page_id);
+       const reportURL = process.env.IMAGE_URL || "";
+
+      for (const item of a) {
+        if (item.url == 0) item.url = null;
+        else item.url = reportURL + item.url;
+      }
+      return a;
+    } catch {
+      throw error;
+    }
+  }
+
+  async updateReportAsync(page_id: string, dataArray: any, reportFile: any) {
+    try {
+      if (!reportFile) {
+        throw new Error("Upload the Report file");        
+      }
+      return await this.usersRepository.updateReport(page_id,dataArray,reportFile);
+    } catch (error) {
+      throw error;
+    }
+  }
+
+  async deleteReportAsync(id: string) {
+    try {
+      return await this.usersRepository.deleteReport(id);
+    } catch {
+      throw error;
+    }
+  }
+  async updatePasswordAsync(userId: number, oldPassword: string, newPassword: string) {
+    try{
+      if (!oldPassword || !newPassword) {
+        throw new Error("All fields are required.");
+      }
+
+      const user = await this.usersRepository.getUserById(userId);
+      if (!user) {
+        throw new Error("User not found.");
+      }
+
+      const isMatch = await bcrypt.compare(oldPassword, user.password);
+      if (!isMatch) {
+        throw new Error("Enter correct old password.");
+      }
+      const hashedPassword = await bcrypt.hash(newPassword, 10);
+
+      return await this.usersRepository.updatePassword(userId, hashedPassword); 
+    } catch (error) {
+      throw error;
+    }   
+  }
+
+  async getAdminContactInfoAsync() {
+    try {
+      const a = await this.usersRepository.getAdminContactInfo();
+      return a;
+    } catch {
+      throw error;
+    }
+  }
+
 
   // Validate all login data and make login
   async validateStudentLogin(): Promise<any> {
