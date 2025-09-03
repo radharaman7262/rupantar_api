@@ -652,7 +652,6 @@ export default class UsersController extends BaseController {
         message:  'Data updated successfully.',
       });
     } catch (error) {
-      // this.appException.handleException(error, res);
       res.status(400).json({
         error:400,
         isSuccess: false,
