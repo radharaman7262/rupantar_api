@@ -829,4 +829,26 @@ export default class UserRepository extends CommonRepository<UsersModel> {
       throw error;
     }
   }
+
+  async updateHeaderData(dataArray: any): Promise<any> {
+    try {
+      const updateHeaderData = dataArray.map((item) => {
+        if (!item.name || !item.slug || !item.id) {
+          throw new Error("Input Required.");
+        }
+        const query = `UPDATE header_master hm SET hm.name = ?, hm.slug = ? WHERE id = ?`;
+        const values = [item.name, item.slug, item.id];
+
+        return this.db.connectMysql().then(async (connection) => {
+          return connection.execute(query, values).then((query) => {
+            return query[0];
+            // const [result] = await connection.execute(query, values);
+            // return result;
+          });
+        });
+      });
+    } catch (error) {
+      throw error;
+    }
+  }
 }

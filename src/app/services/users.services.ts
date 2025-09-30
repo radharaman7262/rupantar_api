@@ -481,4 +481,12 @@ export default class UsersService extends BaseService {
       throw error;
     }
   }
+
+  async updateHeaders(dataArray: any) {
+    try {
+      return await this.usersRepository.updateHeaderData(dataArray);
+    } catch (error) {
+      throw error;
+    }
+  }
 }

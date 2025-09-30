@@ -895,4 +895,35 @@ export default class UsersController extends BaseController {
       });
     }
   }
+
+  @route("/update-headers")
+  //@before([verifyAuthorization, new VerifyTokenMiddleware().verifyToken])
+  @POST()
+  async updateHeaders(req: Request, res: Response): Promise<any> {
+    try {
+      const dataArray = req.body.dataArray;
+
+      console.log(dataArray.length);
+
+      if (dataArray.length === 0) {
+        throw new Error("Data Input Required");
+      }
+      const parsedDataArray =
+        typeof dataArray === "string" ? JSON.parse(dataArray) : dataArray;
+
+      const result = await this.usersService.updateHeaders(parsedDataArray);
+
+      return res.status(200).json({
+        isSuccess: true,
+        error: "",
+        message: "Data updated successfully.",
+      });
+    } catch (error) {
+      res.status(400).json({
+        error: 400,
+        isSuccess: false,
+        message: error.message || "Something went wrong.",
+      });
+    }
+  }
 }
