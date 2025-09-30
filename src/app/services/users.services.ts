@@ -1,9 +1,11 @@
+/** @format */
+
 import BaseService from "./base.service";
 import JWTHelper from "../helpers/jwt.helper";
 import bcrypt from "bcrypt";
 import { error } from "console";
 import nodemailer from "nodemailer";
-import 'dotenv/config';
+import "dotenv/config";
 import { page } from "./enum";
 
 export default class UsersService extends BaseService {
@@ -25,7 +27,8 @@ export default class UsersService extends BaseService {
         if (item.imageUrl == 0) item.imageUrl = null;
         else item.imageUrl = imageURL + item.imageUrl;
 
-        if (page === "impact" && type === "downloads") item.videoUrl = imageURL + item.videoUrl;
+        if (page === "impact" && type === "downloads")
+          item.videoUrl = imageURL + item.videoUrl;
       }
       return a;
     } catch {
@@ -33,14 +36,14 @@ export default class UsersService extends BaseService {
     }
   }
   async getReachAsync(type: string, page: string) {
-    const a = await this.usersRepository.getReachContent(type,page);
+    const a = await this.usersRepository.getReachContent(type, page);
 
     return a;
   }
 
   async getImpactAsync(type: string, page: string) {
-     try {
-      const a = await this.usersRepository.getImpactContent(type,page);
+    try {
+      const a = await this.usersRepository.getImpactContent(type, page);
 
       const imageURL = process.env.IMAGE_URL || "";
 
@@ -66,7 +69,7 @@ export default class UsersService extends BaseService {
   }
 
   async postSubmitResumeAsync(data: any) {
-    const {first_name, last_name, email, cv_url, phone, consent} = data;
+    const { first_name, last_name, email, cv_url, phone, consent } = data;
     if (!first_name || !last_name || !email || !cv_url || !consent) {
       throw new Error("Missing required fields.");
     }
@@ -86,8 +89,8 @@ export default class UsersService extends BaseService {
       service: "gmail",
       auth: {
         user: process.env.EMAIL_USER,
-        pass: process.env.EMAIL_PASSWORD
-      }
+        pass: process.env.EMAIL_PASSWORD,
+      },
     });
     const mailOptions = {
       from: process.env.EMAIL_USER,
@@ -206,7 +209,7 @@ export default class UsersService extends BaseService {
       videoUrl,
       stats,
       imageUrl,
-      adminId
+      adminId,
     } = data;
     if (!type || !page) {
       throw new Error("Missing required fields: type and page are mandatory.");
@@ -306,11 +309,11 @@ export default class UsersService extends BaseService {
   }
 
   async postAddPageAsync(data: any, adminId: number) {
-    return await this.usersRepository.postAddPage(data,adminId);
+    return await this.usersRepository.postAddPage(data, adminId);
   }
 
   async postAddTypeAsync(data: any, adminId: number) {
-    return await this.usersRepository.postAddType(data,adminId);
+    return await this.usersRepository.postAddType(data, adminId);
   }
 
   async getReportAsync(page_id: string) {
@@ -347,9 +350,13 @@ export default class UsersService extends BaseService {
     try {
       if (!reportFile) {
         // console.log('error report');
-        throw new Error("Upload the Report file");        
+        throw new Error("Upload the Report file");
       }
-      return await this.usersRepository.postReport(page_id,dataArray,reportFile);
+      return await this.usersRepository.postReport(
+        page_id,
+        dataArray,
+        reportFile
+      );
     } catch (error) {
       throw error;
     }
@@ -358,7 +365,7 @@ export default class UsersService extends BaseService {
   async getReportByIdAsync(page_id: string) {
     try {
       const a = await this.usersRepository.getReportById(page_id);
-       const reportURL = process.env.IMAGE_URL || "";
+      const reportURL = process.env.IMAGE_URL || "";
 
       for (const item of a) {
         if (item.url == 0) item.url = null;
@@ -373,9 +380,13 @@ export default class UsersService extends BaseService {
   async updateReportAsync(page_id: string, dataArray: any, reportFile: any) {
     try {
       if (!reportFile) {
-        throw new Error("Upload the Report file");        
+        throw new Error("Upload the Report file");
       }
-      return await this.usersRepository.updateReport(page_id,dataArray,reportFile);
+      return await this.usersRepository.updateReport(
+        page_id,
+        dataArray,
+        reportFile
+      );
     } catch (error) {
       throw error;
     }
@@ -388,8 +399,12 @@ export default class UsersService extends BaseService {
       throw error;
     }
   }
-  async updatePasswordAsync(userId: number, oldPassword: string, newPassword: string) {
-    try{
+  async updatePasswordAsync(
+    userId: number,
+    oldPassword: string,
+    newPassword: string
+  ) {
+    try {
       if (!oldPassword || !newPassword) {
         throw new Error("All fields are required.");
       }
@@ -405,10 +420,10 @@ export default class UsersService extends BaseService {
       }
       const hashedPassword = await bcrypt.hash(newPassword, 10);
 
-      return await this.usersRepository.updatePassword(userId, hashedPassword); 
+      return await this.usersRepository.updatePassword(userId, hashedPassword);
     } catch (error) {
       throw error;
-    }   
+    }
   }
 
   async getAdminContactInfoAsync() {
@@ -420,7 +435,6 @@ export default class UsersService extends BaseService {
     }
   }
 
-
   // Validate all login data and make login
   async validateStudentLogin(): Promise<any> {
     const { accessToken, refreshToken } = await this.JWTHelper.generateToken({
@@ -431,5 +445,40 @@ export default class UsersService extends BaseService {
       accessToken: accessToken,
       refreshToken: refreshToken,
     };
+  }
+
+  async getHeaders() {
+    try {
+      const headers = await this.usersRepository.getHeadersContent();
+
+      const childArray = [];
+
+      headers.map((item) => {
+        if (item.parentId > 0) {
+          if (!childArray[item.parentId]) {
+            childArray[item.parentId] = [];
+          }
+          childArray[item.parentId].push(item);
+        }
+      });
+
+      const finalData = [];
+
+      headers.map((item) => {
+        if (item.parentId == 0) {
+          if (!childArray[item.id]) {
+            item.child = [];
+          } else {
+            item.child = childArray[item.id];
+          }
+
+          finalData.push(item);
+        }
+      });
+
+      return finalData;
+    } catch {
+      throw error;
+    }
   }
 }
