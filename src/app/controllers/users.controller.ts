@@ -296,6 +296,17 @@ export default class UsersController extends BaseController {
         | undefined;
 
       if (files?.image?.[0]) {
+        if (!files.image[0].mimetype.startsWith("image/")) {
+          const fs = require("fs");
+          if (files.image[0].path) {
+            fs.unlinkSync(files.image[0].path);
+          }
+          return res.status(415).json({
+            isSuccess: false,
+            error: 415,
+            message: "Invalid file type. Please upload a valid image.",
+          });
+        }
         const imagePath = files.image[0].path;
 
         const compressedPath = imagePath.replace(
@@ -455,9 +466,22 @@ export default class UsersController extends BaseController {
       const files = req.files as
         | { [fieldname: string]: Express.Multer.File[] }
         | undefined;
-      const image = files?.image?.[0]
-        ? `uploads/${files.image[0].filename}`
-        : null;
+      // const image = files?.image?.[0] ? `uploads/${files.image[0].filename}` : null;
+      let image: string | null = null;
+      if (files?.image?.[0]) {
+        if (!files.image[0].mimetype.startsWith("image/")) {
+          const fs = require("fs");
+          if (files.image[0].path) {
+            fs.unlinkSync(files.image[0].path);
+          }
+          return res.status(415).json({
+            isSuccess: false,
+            error: 415,
+            message: "Invalid file type. Please upload a valid image.",
+          });
+        }
+        image = `uploads/${files.image[0].filename}`;
+      }
 
       let finalVideoUrl;
       if (type === "downloads") {
@@ -633,6 +657,18 @@ export default class UsersController extends BaseController {
       const getPageName = await this.usersRepository.getPageName(page_id);
       const fileName = getPageName[0].slug.split("_").pop();
 
+      if (req.file && req.file.mimetype !== "application/pdf") {
+        const fs = require("fs");
+        if (req.file.path) {
+          fs.unlinkSync(req.file.path);
+        }
+        return res.status(415).json({
+          isSuccess: false,
+          error: 415,
+          message: "Invalid file type. Please upload a valid PDF.",
+        });
+      }
+
       const reportFile = req.file
         ? `uploads/reports/${fileName.toUpperCase()}/${fileName.toUpperCase()}_REPORT.pdf`
         : null;
@@ -702,9 +738,39 @@ export default class UsersController extends BaseController {
       const getPageName = await this.usersRepository.getPageName(page_id);
       const fileName = getPageName[0].slug.split("_").pop();
 
-      const reportFile = req.file
-        ? `uploads/reports/${fileName.toUpperCase()}/${fileName.toUpperCase()}_REPORT.pdf`
-        : null;
+      if (req.file && req.file.mimetype !== "application/pdf") {
+        const fs = require("fs");
+        if (req.file.path) {
+          fs.unlinkSync(req.file.path);
+        }
+        return res.status(415).json({
+          isSuccess: false,
+          error: 415,
+          message: "Invalid file type. Please upload a valid PDF.",
+        });
+      }
+
+      // const timestamp = Date.now();
+      // const reportFile =  req.file ? `uploads/reports/${fileName.toUpperCase()}/${fileName.toUpperCase()}_REPORT_${timestamp}.pdf` : null;
+      let reportFile: string | null = null;
+
+      if (req.file) {
+        const fs = require("fs");
+        const path = require("path");
+
+        const timestamp = Date.now();
+        const finalDir = `uploads/reports/${fileName.toUpperCase()}`;
+        const finalPath = path.join(
+          finalDir,
+          `${fileName.toUpperCase()}_REPORT.pdf`
+        );
+
+        fs.mkdirSync(finalDir, { recursive: true });
+
+        fs.renameSync(req.file.path, finalPath);
+
+        reportFile = finalPath;
+      }
       const result = await this.usersService.updateReportAsync(
         page_id,
         parsedDataArray,
@@ -717,7 +783,6 @@ export default class UsersController extends BaseController {
         message: "Data updated successfully.",
       });
     } catch (error) {
-      // this.appException.handleException(error, res);
       res.status(400).json({
         error: 400,
         isSuccess: false,
