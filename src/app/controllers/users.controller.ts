@@ -926,4 +926,82 @@ export default class UsersController extends BaseController {
       });
     }
   }
+
+  @route("/get-seo-data/:pageId")
+  //@before([verifyAuthorization, new VerifyTokenMiddleware().verifyToken])
+  @GET()
+  async getSeoData(req: Request, res: Response): Promise<any> {
+    try {
+      const pageId = req.params.pageId as string;
+
+      if (!pageId || pageId == "") {
+        throw new Error("Page id is Required");
+      }
+
+      const seoData = await this.usersService.getSeoData(pageId);
+      return res.status(200).json({
+        isSuccess: true,
+        error: "",
+        data: seoData,
+      });
+    } catch (error) {
+      //this.appException.handleException(error, res);
+      res.status(400).json({
+        error: 400,
+        isSuccess: false,
+        message: error.message || "Data Not Found.",
+      });
+    }
+  }
+
+  @route("/update-seo")
+  //@before([verifyAuthorization, new VerifyTokenMiddleware().verifyToken])
+  @POST()
+  async updateSeo(req: Request, res: Response): Promise<any> {
+    try {
+      const pageId = req.body.pageId ? req.body.pageId : "";
+      const title = req.body.title ? req.body.title : "";
+      const description = req.body.description ? req.body.description : "";
+      const keywords = req.body.keywords ? req.body.keywords : [];
+
+      if (!pageId || pageId == "") {
+        throw new Error("Page id is Required");
+      }
+
+      if (!title || title == "") {
+        throw new Error("Title is Required");
+      }
+
+      if (!description || description == "") {
+        throw new Error("Description is Required");
+      }
+
+      if (!keywords || keywords.length == 0) {
+        throw new Error("Keyword(s) is/are Required");
+      }
+
+      const result = await this.usersService.updateSeo(
+        pageId,
+        title,
+        description,
+        keywords
+      );
+
+      console.log(result);
+
+      return res.status(200).json({
+        isSuccess: true,
+        error: "",
+        message: "Data updated successfully.",
+      });
+    } catch (error) {
+      res.status(400).json({
+        error: 400,
+        isSuccess: false,
+        message: error.message
+          ? error.message
+          : error || "Something went wrong.",
+      });
+    }
+  }
 }

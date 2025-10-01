@@ -851,4 +851,56 @@ export default class UserRepository extends CommonRepository<UsersModel> {
       throw error;
     }
   }
+
+  async getSeoDataByPageId(pageId: any): Promise<any> {
+    try {
+      const seoByPageIdDetails = `SELECT * FROM page_seo_keyword_mapping psm where psm.page_id = ${pageId}`;
+      return this.db.connectMysql().then(async (connection) => {
+        return connection
+          .execute(seoByPageIdDetails, [pageId])
+          .then((seoByPageIdDetails) => {
+            return seoByPageIdDetails[0];
+          });
+      });
+    } catch (error) {
+      throw error;
+    }
+  }
+
+  async updateSeoData(
+    pageId: string,
+    title: string,
+    description: string,
+    keywords: any
+  ): Promise<any> {
+    try {
+      const pageData = await this.getSeoDataByPageId(pageId);
+
+      const updatedKeywords = keywords.join();
+
+      let query;
+      let values;
+
+      if (pageData.length > 0) {
+        const seoId = pageData[0].id;
+
+        query = `UPDATE page_seo_keyword_mapping psm SET psm.title = ?, psm.description = ?, psm.keywords = ? WHERE psm.id = ?`;
+        values = [title, description, updatedKeywords, seoId];
+      } else {
+        query = `INSERT INTO page_seo_keyword_mapping (page_id, title, description, keywords, created_by, updated_by) 
+        VALUES (?,?,?,?,1,1)`;
+        values = [pageId, title, description, updatedKeywords];
+      }
+
+      return this.db.connectMysql().then(async (connection) => {
+        return connection.execute(query, values).then((query) => {
+          return query[0];
+        });
+      });
+
+      //return pageData;
+    } catch (error) {
+      throw error;
+    }
+  }
 }

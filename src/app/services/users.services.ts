@@ -489,4 +489,40 @@ export default class UsersService extends BaseService {
       throw error;
     }
   }
+
+  async getSeoData(pageId: string) {
+    try {
+      const seoData = await this.usersRepository.getSeoDataByPageId(pageId);
+
+      if (seoData.length > 0) {
+        const data = seoData[0];
+
+        data.keywords = data.keywords.split(",");
+
+        return data;
+      } else {
+        throw new Error("Data not found.");
+      }
+    } catch {
+      throw error;
+    }
+  }
+
+  async updateSeo(
+    pageId: string,
+    title: string,
+    description: string,
+    keywords: any
+  ) {
+    try {
+      return await this.usersRepository.updateSeoData(
+        pageId,
+        title,
+        description,
+        keywords
+      );
+    } catch (error) {
+      throw error;
+    }
+  }
 }
