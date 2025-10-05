@@ -1004,4 +1004,110 @@ export default class UsersController extends BaseController {
       });
     }
   }
+
+  @route("/get-footers")
+  //@before([verifyAuthorization, new VerifyTokenMiddleware().verifyToken])
+  @GET()
+  async getFooters(req: Request, res: Response): Promise<any> {
+    try {
+      const users = await this.usersService.getFooters();
+      return res.status(200).json({
+        isSuccess: true,
+        error: "",
+        data: users,
+      });
+    } catch (error) {
+      //this.appException.handleException(error, res);
+      res.status(400).json({
+        error: 400,
+        isSuccess: false,
+        message: error.message ? error.message : error || "Data Not Found.",
+      });
+    }
+  }
+
+  @route("/add-footer-content")
+  @before([
+    upload.fields([
+      { name: "icon1", maxCount: 1 },
+      { name: "icon2", maxCount: 1 },
+      { name: "icon3", maxCount: 1 },
+      { name: "icon4", maxCount: 1 },
+    ]),
+    //verifyAuthorization,
+    //new VerifyTokenMiddleware().verifyToken,
+  ])
+  @POST()
+  async postAddFooterContent(
+    req: Request & { file?: Express.Multer.File },
+    res: Response
+  ): Promise<any> {
+    try {
+      //const user = req.user;
+      //const adminId = user.id;
+      const adminId = 1;
+      const { type, page, title, description, name, event, videoUrl, stats } =
+        req.body;
+
+      let icon1Path = "";
+      const files = req.files as
+        | { [fieldname: string]: Express.Multer.File[] }
+        | undefined;
+
+      if (files?.icon1?.[0]) {
+        if (!files.icon1[0].mimetype.startsWith("image/")) {
+          const fs = require("fs");
+          if (files.icon1[0].path) {
+            fs.unlinkSync(files.icon1[0].path);
+          }
+          return res.status(415).json({
+            isSuccess: false,
+            error: 415,
+            message: "Invalid file type. Please upload a valid icon.",
+          });
+        }
+        icon1Path = files.icon1[0].path;
+      }
+      let finalVideoUrl;
+
+      if (page === "impact" && type === "downloads") {
+        if (files?.pdf?.[0]) {
+          finalVideoUrl = `uploads/${files.pdf[0].filename}`;
+        } else {
+          throw new Error("File required.");
+        }
+      } else {
+        finalVideoUrl = req.body.videoUrl;
+      }
+
+      const image = files?.image?.[0]
+        ? `uploads/${files.image[0].filename}`
+        : null;
+      const data = {
+        type,
+        page,
+        //imageUrl: finalImagePath,
+        title,
+        description,
+        name,
+        event,
+        videoUrl: finalVideoUrl,
+        stats,
+        adminId,
+      };
+      const result = await this.usersService.postAddContentAsync(data);
+
+      return res.status(200).json({
+        isSuccess: true,
+        error: "",
+        message: "Data added successfully.",
+      });
+    } catch (error) {
+      res.status(400).json({
+        error: 400,
+        isSuccess: false,
+        message: error.message || "Something went wrong.",
+      });
+    }
+  }
 }

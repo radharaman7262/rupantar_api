@@ -818,7 +818,7 @@ export default class UserRepository extends CommonRepository<UsersModel> {
 
   async getHeadersContent(): Promise<any> {
     try {
-      const headerData = `SELECT hm.id, hm.name, hm.slug, hm.parentId FROM header_master hm ORDER BY hm.priority asc;`;
+      const headerData = `SELECT hm.id, hm.name, hm.slug, hm.parentId FROM page_master hm where hm.isHeader = 1 ORDER BY hm.headerpriority asc;`;
 
       return this.db.connectMysql().then(async (connection) => {
         return connection.execute(headerData).then((headerData) => {
@@ -836,7 +836,7 @@ export default class UserRepository extends CommonRepository<UsersModel> {
         if (!item.name || !item.slug || !item.id) {
           throw new Error("Input Required.");
         }
-        const query = `UPDATE header_master hm SET hm.name = ?, hm.slug = ? WHERE id = ?`;
+        const query = `UPDATE page_master hm SET hm.name = ?, hm.slug = ? WHERE id = ?`;
         const values = [item.name, item.slug, item.id];
 
         return this.db.connectMysql().then(async (connection) => {
@@ -899,6 +899,52 @@ export default class UserRepository extends CommonRepository<UsersModel> {
       });
 
       //return pageData;
+    } catch (error) {
+      throw error;
+    }
+  }
+
+  async getFootersLinkContent(): Promise<any> {
+    try {
+      const footerData = `SELECT hm.id, hm.name, hm.slug, hm.parentId FROM page_master hm where hm.isFooter = 1 ORDER BY hm.footerPriority asc;`;
+
+      return this.db.connectMysql().then(async (connection) => {
+        return connection.execute(footerData).then((footerData) => {
+          return footerData[0];
+        });
+      });
+    } catch (error) {
+      throw error;
+    }
+  }
+
+  async getFootersSocialLinkContent(): Promise<any> {
+    try {
+      const socialFooterData = `SELECT pl.id, pl.name, ifnull(pl.image,"") image, ifnull(pl.redirectUrl,"") redirectUrl, ifnull(pl.description,"") description FROM project_links pl where pl.status = 1`;
+
+      return this.db.connectMysql().then(async (connection) => {
+        return connection.execute(socialFooterData).then((socialFooterData) => {
+          return socialFooterData[0];
+        });
+      });
+    } catch (error) {
+      throw error;
+    }
+  }
+
+  async getFootersContent(): Promise<any> {
+    try {
+      const footerData: Record<string, any> = {};
+      const pageLinks = await this.getFootersLinkContent();
+
+      const socialLinks = await this.getFootersSocialLinkContent();
+
+      footerData.pageLinks = pageLinks;
+      footerData.socialLinks = socialLinks;
+
+      console.log(footerData);
+
+      return footerData;
     } catch (error) {
       throw error;
     }

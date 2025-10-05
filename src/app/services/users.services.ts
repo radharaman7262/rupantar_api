@@ -525,4 +525,37 @@ export default class UsersService extends BaseService {
       throw error;
     }
   }
+
+  async getFooters() {
+    try {
+      const footers = await this.usersRepository.getFootersContent();
+
+      const links = [];
+
+      footers.socialLinks.map((item) => {
+        if (
+          item.name == "icon-1" ||
+          item.name == "icon-2" ||
+          item.name == "icon-3" ||
+          item.name == "icon-4"
+        ) {
+          links.push(item);
+        } else {
+          if (item.name == "map") {
+            footers.map = item;
+          } else if (item.name == "footer_logo") {
+            footers.logo = item;
+          } else if (item.name == "copyright") {
+            footers.copyright = item;
+          }
+        }
+      });
+
+      footers.socialLinks = links;
+
+      return footers;
+    } catch {
+      throw error;
+    }
+  }
 }
