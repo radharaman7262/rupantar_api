@@ -942,8 +942,6 @@ export default class UserRepository extends CommonRepository<UsersModel> {
       footerData.pageLinks = pageLinks;
       footerData.socialLinks = socialLinks;
 
-      console.log(footerData);
-
       return footerData;
     } catch (error) {
       throw error;

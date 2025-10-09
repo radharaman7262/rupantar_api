@@ -1026,7 +1026,7 @@ export default class UsersController extends BaseController {
     }
   }
 
-  @route("/add-footer-content")
+  @route("/update-footer-content")
   @before([
     upload.fields([
       { name: "icon1", maxCount: 1 },
