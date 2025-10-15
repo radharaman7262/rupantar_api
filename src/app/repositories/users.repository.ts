@@ -439,12 +439,12 @@ export default class UserRepository extends CommonRepository<UsersModel> {
   async getAdminContent(): Promise<any> {
     try {
       // const adminData = `SELECT id, types as type, page, imageUrl, title, description, event, name, videoUrl FROM content_master order by page`;
-      const adminData = `SELECT cm.id,cm.types AS type,cm.page,cm.status,cm.imageUrl,cm.title,cm.description,cm.event,cm.name,cm.videoUrl,
+      const adminData = `SELECT cm.id,sm.name AS type,pm.name as name,cm.status,cm.imageUrl,cm.title,cm.description,cm.event,cm.name,cm.videoUrl,
         cm.section_id, cm.page_id,sm.name AS section_name,pm.name AS page_name FROM content_master cm
         LEFT JOIN section_master sm ON cm.section_id = sm.id
         LEFT JOIN page_master pm ON cm.page_id = pm.id
 		    WHERE cm.status IN (0, 1)
-        ORDER BY cm.page`;
+       ORDER BY pm.name`;
 
       return this.db.connectMysql().then(async (connection) => {
         return connection.execute(adminData).then((adminData) => {
@@ -486,6 +486,27 @@ export default class UserRepository extends CommonRepository<UsersModel> {
     // } catch (error) {
     //   throw error;
     // }
+  }
+
+  async getAdminContentByPage(page_id): Promise<any> {
+    try {
+      // const adminData = `SELECT id, types as type, page, imageUrl, title, description, event, name, videoUrl FROM content_master order by page`;
+      const adminData = `SELECT cm.id,sm.name AS type,pm.name as name,cm.status,cm.imageUrl,cm.title,cm.description,cm.event,cm.name,cm.videoUrl,
+        cm.section_id, cm.page_id,sm.name AS section_name,pm.name AS page_name, pm.slug as page_slug FROM content_master cm
+        inner JOIN section_master sm ON cm.section_id = sm.id
+        inner JOIN page_master pm ON cm.page_id = pm.id
+		    WHERE cm.status IN (0, 1) and    cm.page_id = ?
+       ORDER BY pm.name`;
+      const values = [page_id];
+
+      return this.db.connectMysql().then(async (connection) => {
+        return connection.execute(adminData, values).then((adminData) => {
+          return adminData[0];
+        });
+      });
+    } catch (error) {
+      throw error;
+    }
   }
   async deleteAdminContent(
     type: string,

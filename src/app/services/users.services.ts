@@ -259,7 +259,7 @@ export default class UsersService extends BaseService {
   async getAdminContentAsync() {
     try {
       const a = await this.usersRepository.getAdminContent();
-
+      return a;
       const imageURL = process.env.IMAGE_URL || "";
 
       for (const item of a) {
@@ -267,6 +267,74 @@ export default class UsersService extends BaseService {
       }
       return a;
     } catch {
+      throw error;
+    }
+  }
+
+  // Get content by type and id
+  async getAdminContentByPageAsync(id: string) {
+    try {
+      const contentData = await this.usersRepository.getAdminContentByPage(id);
+
+      if (!contentData || contentData.length === 0) {
+        throw new Error("No content found for this page.");
+      }
+
+      const imageURL = process.env.IMAGE_URL || "";
+
+      // Step 1: Append full image URLs
+      const formattedData = contentData.map((item: any) => ({
+        ...item,
+        imageUrl: item.imageUrl ? imageURL + item.imageUrl : null,
+      }));
+
+      // Step 2: Group by page_id → section_id
+      const pageMap: Record<string, any> = {};
+
+      for (const item of formattedData) {
+        const pageId = item.page_id;
+        const sectionId = item.section_id;
+
+        if (!pageMap[pageId]) {
+          pageMap[pageId] = {
+            page_id: pageId,
+            page_name: item.page_name,
+            page_slug: item.page_slug,
+            sections: {},
+          };
+        }
+
+        if (!pageMap[pageId].sections[sectionId]) {
+          pageMap[pageId].sections[sectionId] = {
+            section_id: sectionId,
+            section_name: item.section_name,
+            items: [],
+          };
+        }
+
+        // Remove redundant fields before pushing
+        const {
+          section_id,
+          section_name,
+          page_id,
+          page_name,
+          page_slug,
+          ...cleanItem
+        } = item;
+        pageMap[pageId].sections[sectionId].items.push(cleanItem);
+      }
+
+      // Step 3: Convert grouped object to array format
+      const groupedPages = Object.values(pageMap).map((page: any) => ({
+        page_id: page.page_id,
+        page_name: page.page_name,
+        page_slug: page.page_slug,
+        sections: Object.values(page.sections),
+      }));
+
+      return groupedPages;
+    } catch (error) {
+      console.error("Error in getAdminContentByPageAsync (service):", error);
       throw error;
     }
   }

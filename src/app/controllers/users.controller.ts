@@ -47,7 +47,7 @@ export default class UsersController extends BaseController {
     this.usersService = usersService;
     this.usersRepository = usersRepository;
     this.appException = appException;
-    //this.JWTHelper = new JWTHelper();
+    this.JWTHelper = new JWTHelper();
   }
 
   @route("/content/list")
@@ -374,10 +374,38 @@ export default class UsersController extends BaseController {
       });
     } catch (error) {
       // this.appException.handleException(error, res);
+      console.log(error);
       res.status(404).json({
         error: 404,
         isSuccess: false,
         message: error.message || "Data Not Found.",
+      });
+    }
+  }
+
+  // Get content by id
+  @route("/get-content/:id")
+  @before([verifyAuthorization, new VerifyTokenMiddleware().verifyToken])
+  @GET()
+  async getAdminContentByPageAsync(req: Request, res: Response): Promise<any> {
+    try {
+      const id = req.params.id as string;
+
+      const data = await this.usersService.getAdminContentByPageAsync(id);
+
+      return res.status(200).json({
+        isSuccess: true,
+        error: "",
+        data,
+        message: "Content fetched successfully.",
+      });
+    } catch (error: any) {
+      console.error("Error in getAdminContentByPageAsync (controller):", error);
+
+      return res.status(500).json({
+        isSuccess: false,
+        error: error.message || "Internal Server Error",
+        message: "Failed to fetch content.",
       });
     }
   }
