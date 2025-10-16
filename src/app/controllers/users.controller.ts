@@ -525,7 +525,7 @@ export default class UsersController extends BaseController {
         const data = { stats, description };
         const update = await this.usersService.editContentAsync(data, type, id);
       } else {
-        let { title, description, name, event, imageUrl } = req.body;
+        let { title, description, name, event, imageUrl, alt_img } = req.body;
         if (image) imageUrl = image;
 
         const data = {
@@ -535,6 +535,7 @@ export default class UsersController extends BaseController {
           event,
           imageUrl,
           videoUrl: finalVideoUrl,
+          alt_img,
         };
         const update = await this.usersService.editContentAsync(
           data,
