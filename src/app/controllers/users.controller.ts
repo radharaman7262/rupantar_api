@@ -1138,4 +1138,40 @@ export default class UsersController extends BaseController {
       });
     }
   }
+  // update section
+  @route("/update-section")
+  //@before([verifyAuthorization, new VerifyTokenMiddleware().verifyToken])
+  @POST()
+  async updateSection(req: Request, res: Response): Promise<any> {
+    try {
+      const dataArray = req.body;
+      // console.log(dataArray);
+
+      console.log(dataArray.length);
+      // return dataArray;
+
+      if (dataArray.length === 0) {
+        throw new Error("Data Input Required");
+      }
+      const parsedDataArray =
+        typeof dataArray === "string" ? JSON.parse(dataArray) : dataArray;
+      console.log(parsedDataArray);
+
+      const result = await this.usersService.updatSectionData(parsedDataArray);
+
+      // return result;
+
+      return res.status(200).json({
+        isSuccess: true,
+        error: "",
+        message: "Data updated successfully.",
+      });
+    } catch (error) {
+      res.status(400).json({
+        error: 400,
+        isSuccess: false,
+        message: error.message || "Something went wrong.",
+      });
+    }
+  }
 }

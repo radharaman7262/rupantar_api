@@ -492,7 +492,7 @@ export default class UserRepository extends CommonRepository<UsersModel> {
     try {
       // const adminData = `SELECT id, types as type, page, imageUrl, title, description, event, name, videoUrl FROM content_master order by page`;
       const adminData = `SELECT cm.id,sm.name AS type,pm.name as name,cm.status,cm.imageUrl,cm.title,cm.description,cm.event,cm.name,cm.videoUrl,
-        cm.section_id, cm.page_id,sm.name AS section_name,pm.name AS page_name, pm.slug as page_slug FROM content_master cm
+        cm.section_id, cm.page_id,sm.name AS section_name,pm.name AS page_name, pm.slug as page_slug , cm.alt_img FROM content_master cm
         inner JOIN section_master sm ON cm.section_id = sm.id
         inner JOIN page_master pm ON cm.page_id = pm.id
 		    WHERE cm.status IN (0, 1) and    cm.page_id = ?
@@ -964,6 +964,51 @@ export default class UserRepository extends CommonRepository<UsersModel> {
       footerData.socialLinks = socialLinks;
 
       return footerData;
+    } catch (error) {
+      throw error;
+    }
+  }
+
+  //
+
+  async updatSectionData(dataArray: any): Promise<any> {
+    try {
+      // const updateHeaderData = dataArray.map((item) => {
+      //   if (!item.name || !item.id) {
+      //     throw new Error("Input Required.");
+      //   }
+
+      const query = `UPDATE section_master hm SET hm.name = ?  WHERE id = ?`;
+      const values = [dataArray.name, dataArray.id];
+
+      return this.db.connectMysql().then(async (connection) => {
+        return connection.execute(query, values).then((query) => {
+          return query[0];
+          // const [result] = await connection.execute(query, values);
+          // return result;
+        });
+      });
+    } catch (error) {
+      throw error;
+    }
+  }
+
+  async getStatsDataByPageId(page_id): Promise<any> {
+    try {
+      // const adminData = `SELECT id, types as type, page, imageUrl, title, description, event, name, videoUrl FROM content_master order by page`;
+      const adminData = `SELECT cm.id,sm.name AS type,pm.name as name,cm.status,cm.imageUrl,cm.title,cm.description,cm.event,cm.name,cm.videoUrl,
+        cm.section_id, cm.page_id,sm.name AS section_name,pm.name AS page_name, pm.slug as page_slug , cm.alt_img FROM content_master cm
+        inner JOIN section_master sm ON cm.section_id = sm.id
+        inner JOIN page_master pm ON cm.page_id = pm.id
+		    WHERE cm.status IN (0, 1) and    cm.page_id = ?
+       ORDER BY pm.name`;
+      const values = [page_id];
+
+      return this.db.connectMysql().then(async (connection) => {
+        return connection.execute(adminData, values).then((adminData) => {
+          return adminData[0];
+        });
+      });
     } catch (error) {
       throw error;
     }

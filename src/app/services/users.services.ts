@@ -275,6 +275,7 @@ export default class UsersService extends BaseService {
   async getAdminContentByPageAsync(id: string) {
     try {
       const contentData = await this.usersRepository.getAdminContentByPage(id);
+      const statsData = await this.usersRepository.getStatsDataByPageId(id);
 
       if (!contentData || contentData.length === 0) {
         throw new Error("No content found for this page.");
@@ -623,6 +624,14 @@ export default class UsersService extends BaseService {
 
       return footers;
     } catch {
+      throw error;
+    }
+  }
+
+  async updatSectionData(dataArray: any) {
+    try {
+      return await this.usersRepository.updatSectionData(dataArray);
+    } catch (error) {
       throw error;
     }
   }
