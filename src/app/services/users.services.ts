@@ -339,6 +339,14 @@ export default class UsersService extends BaseService {
     }
   }
 
+  async deleteContentAsync(type: string, id: string, status: string) {
+    try {
+      return await this.usersRepository.deleteAdminContent(type, id, status);
+    } catch {
+      throw error;
+    }
+  }
+
   async getAdminContentByPageAsync(id: string) {
     try {
       // Fetch combined content + stats from the UNION query
@@ -410,14 +418,6 @@ export default class UsersService extends BaseService {
       return groupedPages;
     } catch (error) {
       console.error("Error in getAdminContentByPageAsync (service):", error);
-      throw error;
-    }
-  }
-
-  async deleteContentAsync(type: string, id: string, status: string) {
-    try {
-      return await this.usersRepository.deleteAdminContent(type, id, status);
-    } catch {
       throw error;
     }
   }

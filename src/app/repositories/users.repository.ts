@@ -580,7 +580,7 @@ export default class UserRepository extends CommonRepository<UsersModel> {
         query = `UPDATE stats_master SET stats = ?, description = ? WHERE section_id = (SELECT id FROM section_master WHERE slug = ?) AND id = ?`;
         values = [data.stats, data.description, type, id];
       } else {
-        query = `UPDATE content_master SET title = ?, description = ?, name = ?, event = ?, imageUrl = ?, videoUrl = ?, alt_img = ?, createdBy = ?, updatedBy = ? WHERE types = ? AND id = ?`;
+        query = `UPDATE content_master SET title = ?, description = ?, name = ?, event = ?, imageUrl = ?, videoUrl = ?, alt_img = ?, createdBy = ?, updatedBy = ? WHERE id = ?`;
         // values = [data.title, data.description, data.name, data.event, data.imageUrl, data.videoUrl, adminId, adminId, type, id];
         values = [
           data.title ?? null,
@@ -592,7 +592,7 @@ export default class UserRepository extends CommonRepository<UsersModel> {
           data.alt_img ?? null,
           adminId,
           adminId,
-          type,
+
           id,
         ];
       }
