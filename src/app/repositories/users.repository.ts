@@ -580,7 +580,7 @@ export default class UserRepository extends CommonRepository<UsersModel> {
         query = `UPDATE stats_master SET stats = ?, description = ? WHERE section_id = (SELECT id FROM section_master WHERE slug = ?) AND id = ?`;
         values = [data.stats, data.description, type, id];
       } else {
-        query = `UPDATE content_master SET title = ?, description = ?, name = ?, event = ?, imageUrl = ?, videoUrl = ?,  createdBy = ?, updatedBy = ? WHERE types = ? AND id = ?`;
+        query = `UPDATE content_master SET title = ?, description = ?, name = ?, event = ?, imageUrl = ?, videoUrl = ?, alt_img = ?, createdBy = ?, updatedBy = ? WHERE id = ?`;
         // values = [data.title, data.description, data.name, data.event, data.imageUrl, data.videoUrl, adminId, adminId, type, id];
         values = [
           data.title ?? null,
@@ -589,9 +589,10 @@ export default class UserRepository extends CommonRepository<UsersModel> {
           data.event ?? null,
           data.imageUrl ?? null,
           data.videoUrl ?? null,
+          data.alt_img ?? null,
           adminId,
           adminId,
-          type,
+
           id,
         ];
       }
@@ -993,10 +994,10 @@ export default class UserRepository extends CommonRepository<UsersModel> {
     }
   }
 
-  async getStatsDataByPageId(page_id): Promise<any> {
+  async getStatsDataByPageIdbk(page_id): Promise<any> {
     try {
       // const adminData = `SELECT id, types as type, page, imageUrl, title, description, event, name, videoUrl FROM content_master order by page`;
-      const adminData = `SELECT cm.id,sm.name AS type,pm.name as name,cm.status,cm.imageUrl,cm.title,cm.description,cm.event,cm.name,cm.videoUrl,
+      const adminData = `SELECT cm.id,cm.name as name,cm.status,cm.imageUrl,cm.title,cm.description,cm.event,cm.name,cm.videoUrl,
         cm.section_id, cm.page_id,sm.name AS section_name,pm.name AS page_name, pm.slug as page_slug , cm.alt_img FROM content_master cm
         inner JOIN section_master sm ON cm.section_id = sm.id
         inner JOIN page_master pm ON cm.page_id = pm.id
@@ -1009,6 +1010,66 @@ export default class UserRepository extends CommonRepository<UsersModel> {
           return adminData[0];
         });
       });
+    } catch (error) {
+      throw error;
+    }
+  }
+
+  async getStatsDataByPageId(page_id): Promise<any> {
+    try {
+      const query = `
+      SELECT 
+        cm.id,
+        sm.name AS type,
+        pm.name AS name,
+        cm.status,
+        cm.url AS imageUrl,
+        cm.stats AS title,
+        cm.description,
+        cm.types AS event,
+        '' AS videoUrl,
+        cm.section_id,
+        cm.page_id,
+        sm.name AS section_name,
+        pm.name AS page_name,
+        pm.slug AS page_slug
+      FROM stats_master cm
+      INNER JOIN section_master sm ON cm.section_id = sm.id
+      INNER JOIN page_master pm ON cm.page_id = pm.id
+      WHERE cm.status IN (0, 1)
+        AND cm.page_id = ?
+
+      UNION ALL
+
+      SELECT 
+        cm.id,
+        sm.name AS type,
+        cm.name AS name,
+        cm.status,
+        cm.imageUrl,
+        cm.title,
+        cm.description,
+        cm.event,
+        cm.videoUrl,
+        cm.section_id,
+        cm.page_id,
+        sm.name AS section_name,
+        pm.name AS page_name,
+        pm.slug AS page_slug
+      FROM content_master cm
+      INNER JOIN section_master sm ON cm.section_id = sm.id
+      INNER JOIN page_master pm ON cm.page_id = pm.id
+      WHERE cm.status IN (0, 1)
+        AND cm.page_id = ?
+
+      ORDER BY page_name;
+    `;
+
+      const values = [page_id, page_id];
+
+      const connection = await this.db.connectMysql();
+      const [rows] = await connection.execute(query, values);
+      return rows;
     } catch (error) {
       throw error;
     }

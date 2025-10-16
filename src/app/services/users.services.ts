@@ -272,10 +272,9 @@ export default class UsersService extends BaseService {
   }
 
   // Get content by type and id
-  async getAdminContentByPageAsync(id: string) {
+  async getAdminContentByPageAsyncbk(id: string) {
     try {
       const contentData = await this.usersRepository.getAdminContentByPage(id);
-      const statsData = await this.usersRepository.getStatsDataByPageId(id);
 
       if (!contentData || contentData.length === 0) {
         throw new Error("No content found for this page.");
@@ -344,6 +343,81 @@ export default class UsersService extends BaseService {
     try {
       return await this.usersRepository.deleteAdminContent(type, id, status);
     } catch {
+      throw error;
+    }
+  }
+
+  async getAdminContentByPageAsync(id: string) {
+    try {
+      // Fetch combined content + stats from the UNION query
+      const combinedData = await this.usersRepository.getStatsDataByPageId(id);
+
+      if (!combinedData || combinedData.length === 0) {
+        throw new Error("No content or stats found for this page.");
+      }
+
+      const imageURL = process.env.IMAGE_URL || "";
+
+      // Step 1: Append full image URLs
+      const formattedData = combinedData.map((item: any) => ({
+        ...item,
+        imageUrl: item.imageUrl ? imageURL + item.imageUrl : null,
+      }));
+
+      // Step 2: Group by page_id → section_id
+      const pageMap: Record<string, any> = {};
+
+      for (const item of formattedData) {
+        const pageId = item.page_id;
+        const sectionId = item.section_id;
+
+        if (!pageMap[pageId]) {
+          pageMap[pageId] = {
+            page_id: pageId,
+            page_name: item.page_name,
+            page_slug: item.page_slug,
+            sections: {},
+          };
+        }
+
+        if (!pageMap[pageId].sections[sectionId]) {
+          pageMap[pageId].sections[sectionId] = {
+            section_id: sectionId,
+            section_name: item.section_name,
+            items: [],
+          };
+        }
+
+        // Mark the data source
+        const source = item.videoUrl === "" ? "stats_master" : "content_master";
+
+        // Remove redundant grouping fields
+        const {
+          section_id,
+          section_name,
+          page_id,
+          page_name,
+          page_slug,
+          ...cleanItem
+        } = item;
+
+        pageMap[pageId].sections[sectionId].items.push({
+          ...cleanItem,
+          source,
+        });
+      }
+
+      // Step 3: Convert grouped object into an array
+      const groupedPages = Object.values(pageMap).map((page: any) => ({
+        page_id: page.page_id,
+        page_name: page.page_name,
+        page_slug: page.page_slug,
+        sections: Object.values(page.sections),
+      }));
+
+      return groupedPages;
+    } catch (error) {
+      console.error("Error in getAdminContentByPageAsync (service):", error);
       throw error;
     }
   }
