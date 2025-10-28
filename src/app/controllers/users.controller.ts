@@ -22,6 +22,7 @@ import { upload } from "../app";
 import nodemailer from "nodemailer";
 import { error } from "console";
 import sharp from "sharp";
+import { uploadPartner } from "../middlewares/partner.upload";
 
 function toSlug(text: string): string {
   return text
@@ -1170,6 +1171,39 @@ export default class UsersController extends BaseController {
     } catch (error) {
       res.status(400).json({
         error: 400,
+        isSuccess: false,
+        message: error.message || "Something went wrong.",
+      });
+    }
+  }
+
+  //partner upload
+  @route("/upsert-partner-logo")
+  @before([verifyAuthorization, new VerifyTokenMiddleware().verifyToken])
+  @POST()
+  async upsertPartnerLogo(req: Request, res: Response) {
+    try {
+      const logos = req.body; // array of logos from frontend
+      const adminId = 1; // replace with token data
+
+      const formattedLogos = logos.map((l) => ({
+        id: l.id || null,
+        img_url: l.img_url,
+        alt_img: l.alt_img || "",
+        created_by: adminId,
+        updated_by: adminId,
+        status: 1,
+      }));
+
+      const result = await this.usersService.upsertPartnerLogos(formattedLogos);
+
+      res.status(200).json({
+        isSuccess: true,
+        message: "Logos upserted successfully.",
+        data: result,
+      });
+    } catch (error: any) {
+      res.status(400).json({
         isSuccess: false,
         message: error.message || "Something went wrong.",
       });
