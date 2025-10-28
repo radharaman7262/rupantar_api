@@ -1074,4 +1074,53 @@ export default class UserRepository extends CommonRepository<UsersModel> {
       throw error;
     }
   }
+
+  async insertPartnerLogo(data: any) {
+    const sql = `
+    INSERT INTO partner_logo 
+      (img_url, alt_img, created_by, updated_by, status)
+    VALUES (?, ?, ?, ?, ?)
+  `;
+    const values = [
+      data.img_url,
+      data.alt_img,
+      data.created_by,
+      data.updated_by,
+      data.status,
+    ];
+
+    const conn = await this.db.connectMysql();
+    const [result]: any = await conn.execute(sql, values);
+
+    const [rows]: any = await conn.execute(
+      "SELECT * FROM partner_logo WHERE id = ?",
+      [result.insertId]
+    );
+
+    return rows[0];
+  }
+
+  async updatePartnerLogo(data: any) {
+    const sql = `
+    UPDATE partner_logo 
+    SET img_url = ?, 
+        alt_img = ?, 
+        updated_by = ?
+    WHERE id = ?
+  `;
+    const values = [data.img_url, data.alt_img, data.updated_by, data.id];
+
+    const conn = await this.db.connectMysql();
+    const [result]: any = await conn.execute(sql, values);
+
+    if (result.affectedRows > 0) {
+      const [rows]: any = await conn.execute(
+        "SELECT * FROM partner_logo WHERE id = ?",
+        [data.id]
+      );
+      return rows[0];
+    } else {
+      return null;
+    }
+  }
 }

@@ -709,4 +709,22 @@ export default class UsersService extends BaseService {
       throw error;
     }
   }
+
+  async upsertPartnerLogos(logos: any[]) {
+    const results = [];
+
+    for (const logo of logos) {
+      if (logo.id) {
+        const updated = await this.usersRepository.updatePartnerLogo(logo);
+        if (updated) {
+          results.push({ type: "updated", data: updated });
+        }
+      } else {
+        const inserted = await this.usersRepository.insertPartnerLogo(logo);
+        results.push({ type: "inserted", data: inserted });
+      }
+    }
+
+    return results;
+  }
 }
