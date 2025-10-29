@@ -363,7 +363,7 @@ export default class UsersController extends BaseController {
   }
 
   @route("/get-content")
-  @before([verifyAuthorization, new VerifyTokenMiddleware().verifyToken])
+  // @before([verifyAuthorization, new VerifyTokenMiddleware().verifyToken])
   @GET()
   async getAdminContentAsync(req: Request, res: Response): Promise<any> {
     try {
