@@ -1,3 +1,5 @@
+/** @format */
+
 import {
   before,
   controller,
@@ -20,6 +22,7 @@ import { upload } from "../app";
 import nodemailer from "nodemailer";
 import { error } from "console";
 import sharp from "sharp";
+import { uploadPartner } from "../middlewares/partner.upload";
 
 function toSlug(text: string): string {
   return text
@@ -45,7 +48,7 @@ export default class UsersController extends BaseController {
     this.usersService = usersService;
     this.usersRepository = usersRepository;
     this.appException = appException;
-    //this.JWTHelper = new JWTHelper();
+    this.JWTHelper = new JWTHelper();
   }
 
   @route("/content/list")
@@ -381,6 +384,33 @@ export default class UsersController extends BaseController {
     }
   }
 
+  // Get content by id
+  @route("/get-content/:id")
+  @before([verifyAuthorization, new VerifyTokenMiddleware().verifyToken])
+  @GET()
+  async getAdminContentByPageAsync(req: Request, res: Response): Promise<any> {
+    try {
+      const id = req.params.id as string;
+
+      const data = await this.usersService.getAdminContentByPageAsync(id);
+
+      return res.status(200).json({
+        isSuccess: true,
+        error: "",
+        data,
+        message: "Content fetched successfully.",
+      });
+    } catch (error: any) {
+      console.error("Error in getAdminContentByPageAsync (controller):", error);
+
+      return res.status(500).json({
+        isSuccess: false,
+        error: error.message || "Internal Server Error",
+        message: "Failed to fetch content.",
+      });
+    }
+  }
+
   @route("/delete-content/:type/:id")
   @before([verifyAuthorization, new VerifyTokenMiddleware().verifyToken])
   @PATCH()
@@ -496,7 +526,7 @@ export default class UsersController extends BaseController {
         const data = { stats, description };
         const update = await this.usersService.editContentAsync(data, type, id);
       } else {
-        let { title, description, name, event, imageUrl } = req.body;
+        let { title, description, name, event, imageUrl, alt_img } = req.body;
         if (image) imageUrl = image;
 
         const data = {
@@ -506,6 +536,7 @@ export default class UsersController extends BaseController {
           event,
           imageUrl,
           videoUrl: finalVideoUrl,
+          alt_img,
         };
         const update = await this.usersService.editContentAsync(
           data,
@@ -871,6 +902,311 @@ export default class UsersController extends BaseController {
       });
     } catch (error) {
       this.appException.handleException(error, res);
+    }
+  }
+
+  @route("/get-headers")
+  //@before([verifyAuthorization, new VerifyTokenMiddleware().verifyToken])
+  @GET()
+  async getHeaders(req: Request, res: Response): Promise<any> {
+    try {
+      const users = await this.usersService.getHeaders();
+      return res.status(200).json({
+        isSuccess: true,
+        error: "",
+        data: users,
+      });
+    } catch (error) {
+      //this.appException.handleException(error, res);
+      res.status(400).json({
+        error: 400,
+        isSuccess: false,
+        message: error.message || "Data Not Found.",
+      });
+    }
+  }
+
+  @route("/update-headers")
+  //@before([verifyAuthorization, new VerifyTokenMiddleware().verifyToken])
+  @POST()
+  async updateHeaders(req: Request, res: Response): Promise<any> {
+    try {
+      const dataArray = req.body.dataArray;
+
+      console.log(dataArray.length);
+
+      if (dataArray.length === 0) {
+        throw new Error("Data Input Required");
+      }
+      const parsedDataArray =
+        typeof dataArray === "string" ? JSON.parse(dataArray) : dataArray;
+
+      const result = await this.usersService.updateHeaders(parsedDataArray);
+
+      return res.status(200).json({
+        isSuccess: true,
+        error: "",
+        message: "Data updated successfully.",
+      });
+    } catch (error) {
+      res.status(400).json({
+        error: 400,
+        isSuccess: false,
+        message: error.message || "Something went wrong.",
+      });
+    }
+  }
+
+  @route("/get-seo-data/:pageId")
+  //@before([verifyAuthorization, new VerifyTokenMiddleware().verifyToken])
+  @GET()
+  async getSeoData(req: Request, res: Response): Promise<any> {
+    try {
+      const pageId = req.params.pageId as string;
+
+      if (!pageId || pageId == "") {
+        throw new Error("Page id is Required");
+      }
+
+      const seoData = await this.usersService.getSeoData(pageId);
+      return res.status(200).json({
+        isSuccess: true,
+        error: "",
+        data: seoData,
+      });
+    } catch (error) {
+      //this.appException.handleException(error, res);
+      res.status(400).json({
+        error: 400,
+        isSuccess: false,
+        message: error.message || "Data Not Found.",
+      });
+    }
+  }
+
+  @route("/update-seo")
+  //@before([verifyAuthorization, new VerifyTokenMiddleware().verifyToken])
+  @POST()
+  async updateSeo(req: Request, res: Response): Promise<any> {
+    try {
+      const pageId = req.body.pageId ? req.body.pageId : "";
+      const title = req.body.title ? req.body.title : "";
+      const description = req.body.description ? req.body.description : "";
+      const keywords = req.body.keywords ? req.body.keywords : [];
+
+      if (!pageId || pageId == "") {
+        throw new Error("Page id is Required");
+      }
+
+      if (!title || title == "") {
+        throw new Error("Title is Required");
+      }
+
+      if (!description || description == "") {
+        throw new Error("Description is Required");
+      }
+
+      if (!keywords || keywords.length == 0) {
+        throw new Error("Keyword(s) is/are Required");
+      }
+
+      const result = await this.usersService.updateSeo(
+        pageId,
+        title,
+        description,
+        keywords
+      );
+
+      console.log(result);
+
+      return res.status(200).json({
+        isSuccess: true,
+        error: "",
+        message: "Data updated successfully.",
+      });
+    } catch (error) {
+      res.status(400).json({
+        error: 400,
+        isSuccess: false,
+        message: error.message
+          ? error.message
+          : error || "Something went wrong.",
+      });
+    }
+  }
+
+  @route("/get-footers")
+  //@before([verifyAuthorization, new VerifyTokenMiddleware().verifyToken])
+  @GET()
+  async getFooters(req: Request, res: Response): Promise<any> {
+    try {
+      const users = await this.usersService.getFooters();
+      return res.status(200).json({
+        isSuccess: true,
+        error: "",
+        data: users,
+      });
+    } catch (error) {
+      //this.appException.handleException(error, res);
+      res.status(400).json({
+        error: 400,
+        isSuccess: false,
+        message: error.message ? error.message : error || "Data Not Found.",
+      });
+    }
+  }
+
+  @route("/update-footer-content")
+  @before([
+    upload.fields([
+      { name: "icon1", maxCount: 1 },
+      { name: "icon2", maxCount: 1 },
+      { name: "icon3", maxCount: 1 },
+      { name: "icon4", maxCount: 1 },
+    ]),
+    //verifyAuthorization,
+    //new VerifyTokenMiddleware().verifyToken,
+  ])
+  @POST()
+  async postAddFooterContent(
+    req: Request & { file?: Express.Multer.File },
+    res: Response
+  ): Promise<any> {
+    try {
+      //const user = req.user;
+      //const adminId = user.id;
+      const adminId = 1;
+      const { type, page, title, description, name, event, videoUrl, stats } =
+        req.body;
+
+      let icon1Path = "";
+      const files = req.files as
+        | { [fieldname: string]: Express.Multer.File[] }
+        | undefined;
+
+      if (files?.icon1?.[0]) {
+        if (!files.icon1[0].mimetype.startsWith("image/")) {
+          const fs = require("fs");
+          if (files.icon1[0].path) {
+            fs.unlinkSync(files.icon1[0].path);
+          }
+          return res.status(415).json({
+            isSuccess: false,
+            error: 415,
+            message: "Invalid file type. Please upload a valid icon.",
+          });
+        }
+        icon1Path = files.icon1[0].path;
+      }
+      let finalVideoUrl;
+
+      if (page === "impact" && type === "downloads") {
+        if (files?.pdf?.[0]) {
+          finalVideoUrl = `uploads/${files.pdf[0].filename}`;
+        } else {
+          throw new Error("File required.");
+        }
+      } else {
+        finalVideoUrl = req.body.videoUrl;
+      }
+
+      const image = files?.image?.[0]
+        ? `uploads/${files.image[0].filename}`
+        : null;
+      const data = {
+        type,
+        page,
+        //imageUrl: finalImagePath,
+        title,
+        description,
+        name,
+        event,
+        videoUrl: finalVideoUrl,
+        stats,
+        adminId,
+      };
+      const result = await this.usersService.postAddContentAsync(data);
+
+      return res.status(200).json({
+        isSuccess: true,
+        error: "",
+        message: "Data added successfully.",
+      });
+    } catch (error) {
+      res.status(400).json({
+        error: 400,
+        isSuccess: false,
+        message: error.message || "Something went wrong.",
+      });
+    }
+  }
+  // update section
+  @route("/update-section")
+  //@before([verifyAuthorization, new VerifyTokenMiddleware().verifyToken])
+  @POST()
+  async updateSection(req: Request, res: Response): Promise<any> {
+    try {
+      const dataArray = req.body;
+      // console.log(dataArray);
+
+      console.log(dataArray.length);
+      // return dataArray;
+
+      if (dataArray.length === 0) {
+        throw new Error("Data Input Required");
+      }
+      const parsedDataArray =
+        typeof dataArray === "string" ? JSON.parse(dataArray) : dataArray;
+      console.log(parsedDataArray);
+
+      const result = await this.usersService.updatSectionData(parsedDataArray);
+
+      // return result;
+
+      return res.status(200).json({
+        isSuccess: true,
+        error: "",
+        message: "Data updated successfully.",
+      });
+    } catch (error) {
+      res.status(400).json({
+        error: 400,
+        isSuccess: false,
+        message: error.message || "Something went wrong.",
+      });
+    }
+  }
+
+  //partner upload
+  @route("/upsert-partner-logo")
+  @before([verifyAuthorization, new VerifyTokenMiddleware().verifyToken])
+  @POST()
+  async upsertPartnerLogo(req: Request, res: Response) {
+    try {
+      const logos = req.body; // array of logos from frontend
+      const adminId = 1; // replace with token data
+
+      const formattedLogos = logos.map((l) => ({
+        id: l.id || null,
+        img_url: l.img_url,
+        alt_img: l.alt_img || "",
+        created_by: adminId,
+        updated_by: adminId,
+        status: 1,
+      }));
+
+      const result = await this.usersService.upsertPartnerLogos(formattedLogos);
+
+      res.status(200).json({
+        isSuccess: true,
+        message: "Logos upserted successfully.",
+        data: result,
+      });
+    } catch (error: any) {
+      res.status(400).json({
+        isSuccess: false,
+        message: error.message || "Something went wrong.",
+      });
     }
   }
 }
