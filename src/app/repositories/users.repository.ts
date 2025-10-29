@@ -1032,7 +1032,8 @@ export default class UserRepository extends CommonRepository<UsersModel> {
         cm.page_id,
         sm.name AS section_name,
         pm.name AS page_name,
-        pm.slug AS page_slug
+        pm.slug AS page_slug,
+         '' AS alt_img
       FROM stats_master cm
       INNER JOIN section_master sm ON cm.section_id = sm.id
       INNER JOIN page_master pm ON cm.page_id = pm.id
@@ -1055,7 +1056,8 @@ export default class UserRepository extends CommonRepository<UsersModel> {
         cm.page_id,
         sm.name AS section_name,
         pm.name AS page_name,
-        pm.slug AS page_slug
+        pm.slug AS page_slug,
+        cm.alt_img
       FROM content_master cm
       INNER JOIN section_master sm ON cm.section_id = sm.id
       INNER JOIN page_master pm ON cm.page_id = pm.id
