@@ -1209,4 +1209,24 @@ export default class UsersController extends BaseController {
       });
     }
   }
+
+  @route("/partner-logos")
+  @GET()
+  async getPartnerLogo(req: Request, res: Response): Promise<any> {
+    try {
+      const users = await this.usersService.getAllPartnerLogo();
+      return res.status(200).json({
+        isSuccess: true,
+        error: "",
+        data: users,
+      });
+    } catch (error) {
+      // this.appException.handleException(error, res);
+      res.status(400).json({
+        error: 404,
+        isSuccess: false,
+        message: error.message || "Data Not Found.",
+      });
+    }
+  }
 }

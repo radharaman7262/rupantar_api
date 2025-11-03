@@ -727,4 +727,20 @@ export default class UsersService extends BaseService {
 
     return results;
   }
+
+  async getAllPartnerLogo() {
+    try {
+      const logos = await this.usersRepository.getPartnerLogo();
+      const imageURL = process.env.IMAGE_URL || "";
+
+      const updatedLogos = logos.map((item: any) => ({
+        ...item,
+        img_url: item.img_url ? imageURL + item.img_url : null,
+      }));
+
+      return updatedLogos;
+    } catch (error) {
+      throw new Error(error.message || "Failed to fetch partner logos");
+    }
+  }
 }
