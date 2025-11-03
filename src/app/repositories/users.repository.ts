@@ -1125,4 +1125,12 @@ export default class UserRepository extends CommonRepository<UsersModel> {
       return null;
     }
   }
+
+  async getPartnerLogo() {
+    const conn = await this.db.connectMysql();
+    const [rows] = await conn.execute(
+      "SELECT * FROM partner_logo WHERE status = 1"
+    );
+    return rows;
+  }
 }
