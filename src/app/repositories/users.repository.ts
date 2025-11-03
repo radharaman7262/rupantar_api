@@ -751,7 +751,7 @@ export default class UserRepository extends CommonRepository<UsersModel> {
         if (!item.stats || !item.description) {
           throw new Error("Input Required.");
         }
-        const query = `UPDATE stats_master SET stats = ?, description = ?, url = ? WHERE id = ? AND page_id = ? AND types = 'impact'`;
+        const query = `UPDATE stats_master SET stats = ?, description = ?, url = ? WHERE id = ? AND page_id = ? `;
         const values = [
           item.stats,
           item.description,

@@ -522,9 +522,9 @@ export default class UsersService extends BaseService {
 
   async updateReportAsync(page_id: string, dataArray: any, reportFile: any) {
     try {
-      if (!reportFile) {
-        throw new Error("Upload the Report file");
-      }
+      // if (!reportFile) {
+      //   throw new Error("Upload the Report file");
+      // }
       return await this.usersRepository.updateReport(
         page_id,
         dataArray,
