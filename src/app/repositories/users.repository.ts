@@ -144,7 +144,7 @@ export default class UserRepository extends CommonRepository<UsersModel> {
   async getPages(): Promise<any> {
     try {
       // const allPages = `select distinct(page), page_id from content_master`;
-      const allPages = ` SELECT DISTINCT pm.slug AS page, pm.id AS page_id
+      const allPages = ` SELECT DISTINCT pm.slug, pm.id AS page_id, pm.name AS page
         FROM content_master cm
         JOIN page_master pm ON cm.page_id = pm.id `;
       return this.db.connectMysql().then(async (connection) => {
