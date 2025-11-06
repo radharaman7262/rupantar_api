@@ -565,6 +565,45 @@ export default class UserRepository extends CommonRepository<UsersModel> {
     }
   }
 
+  async editContentWithoutImage(
+    data: any,
+    type: string,
+    id: string,
+    adminId: number
+  ): Promise<any> {
+    try {
+      let query = "";
+      let values: any[] = [];
+
+      if (statsArray.includes(type)) {
+        // if (type === 'reach' || type === 'impact') {
+        query = `UPDATE stats_master SET stats = ?, description = ? WHERE section_id = (SELECT id FROM section_master WHERE slug = ?) AND id = ?`;
+        values = [data.stats, data.description, type, id];
+      } else {
+        query = `UPDATE content_master SET title = ?, description = ?, name = ?, event = ?, videoUrl = ?, alt_img = ?, createdBy = ?, updatedBy = ? WHERE id = ?`;
+        // values = [data.title, data.description, data.name, data.event, data.imageUrl, data.videoUrl, adminId, adminId, type, id];
+        values = [
+          data.title ?? null,
+          data.description ?? null,
+          data.name ?? null,
+          data.event ?? null,
+          data.videoUrl ?? null,
+          data.alt_img ?? null,
+          adminId,
+          adminId,
+
+          id,
+        ];
+      }
+
+      return this.db.connectMysql().then(async (connection) => {
+        const [result] = await connection.execute(query, values);
+        return result;
+      });
+    } catch (error) {
+      throw error;
+    }
+  }
   async editContent(
     data: any,
     type: string,
