@@ -527,7 +527,30 @@ export default class UsersController extends BaseController {
         const update = await this.usersService.editContentAsync(data, type, id);
       } else {
         let { title, description, name, event, imageUrl, alt_img } = req.body;
-        if (image) imageUrl = image;
+        if (!image) {
+          const data = {
+            title,
+            description,
+            name,
+            event,
+            videoUrl: finalVideoUrl,
+            alt_img,
+          };
+          const update = await this.usersService.editContentWithoutImageAsync(
+            data,
+            type,
+            id,
+            adminId
+          );
+
+          return res.status(200).json({
+            isSuccess: true,
+            error: "",
+            message: "Content updated successfully",
+          });
+        } else {
+          imageUrl = image;
+        }
 
         const data = {
           title,

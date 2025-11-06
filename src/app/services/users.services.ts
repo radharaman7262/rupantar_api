@@ -443,6 +443,23 @@ export default class UsersService extends BaseService {
     }
   }
 
+  async editContentWithoutImageAsync(
+    data: any,
+    type: string,
+    id: string,
+    adminId: number
+  ) {
+    try {
+      return await this.usersRepository.editContentWithoutImage(
+        data,
+        type,
+        id,
+        adminId
+      );
+    } catch (error) {
+      throw error;
+    }
+  }
   async editContentAsync(data: any, type: string, id: string, adminId: number) {
     try {
       return await this.usersRepository.editContent(data, type, id, adminId);
