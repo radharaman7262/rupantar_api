@@ -1173,4 +1173,42 @@ export default class UserRepository extends CommonRepository<UsersModel> {
     );
     return rows;
   }
+
+  async insertStats(data: any) {
+    const sql = `
+      INSERT INTO stats_master (stats, description, status, createdAt, updatedAt)
+      VALUES (?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+    `;
+    const values = [data.stats, data.description, data.status || 1];
+    const [result]: any = await this.db.execute(sql, values);
+
+    const [rows]: any = await this.db.execute(
+      "SELECT * FROM stats_master WHERE id = ?",
+      [result.insertId]
+    );
+    return rows[0];
+  }
+
+  async updateStats(data: any) {
+    const sql = `
+    UPDATE stats_master 
+    SET stats = ?, description = ?, updatedAt = CURRENT_TIMESTAMP
+    WHERE id = ?
+  `;
+    const values = [data.stats, data.description, data.id];
+
+    const conn = await this.db.connectMysql();
+
+    const [result]: any = await conn.execute(sql, values);
+
+    if (result.affectedRows > 0) {
+      const [rows]: any = await conn.execute(
+        "SELECT * FROM stats_master WHERE id = ?",
+        [data.id]
+      );
+      return rows[0];
+    } else {
+      return null;
+    }
+  }
 }

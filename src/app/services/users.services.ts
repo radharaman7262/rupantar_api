@@ -760,4 +760,22 @@ export default class UsersService extends BaseService {
       throw new Error(error.message || "Failed to fetch partner logos");
     }
   }
+
+  async upsertStats(stats: any[]) {
+    const results = [];
+
+    for (const s of stats) {
+      if (s.id) {
+        const updated = await this.usersRepository.updateStats(s);
+        if (updated) {
+          results.push({ type: "updated", data: updated });
+        }
+      } else {
+        const inserted = await this.usersRepository.insertStats(s);
+        results.push({ type: "inserted", data: inserted });
+      }
+    }
+
+    return results;
+  }
 }
