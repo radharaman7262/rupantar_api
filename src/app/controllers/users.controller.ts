@@ -1253,4 +1253,56 @@ export default class UsersController extends BaseController {
       });
     }
   }
+  @route("/upsert-stats")
+  @before([verifyAuthorization, new VerifyTokenMiddleware().verifyToken])
+  @POST()
+  async upsertStats(req: Request, res: Response) {
+    try {
+      const statsArray = req.body;
+      const adminId = 1;
+
+      // ✅ Validation: must be an array and not empty
+      if (!Array.isArray(statsArray) || statsArray.length === 0) {
+        return res.status(400).json({
+          isSuccess: false,
+          message: "Invalid input. Expected a non-empty array of objects.",
+        });
+      }
+
+      // ✅ Validation: check each record
+      for (const s of statsArray) {
+        if (!s.id || !s.stats || !s.description) {
+          return res.status(400).json({
+            isSuccess: false,
+            message:
+              "Fields 'id', 'stats', and 'description' are mandatory for all records.",
+            invalidRecord: s,
+          });
+        }
+      }
+
+      const formattedStats = statsArray.map((s) => ({
+        id: s.id,
+        stats: s.stats,
+        description: s.description,
+        updated_by: adminId,
+        created_by: adminId,
+        status: 1,
+      }));
+
+      const result = await this.usersService.upsertStats(formattedStats);
+
+      res.status(200).json({
+        isSuccess: true,
+        message: "Stats upserted successfully.",
+        data: result,
+      });
+    } catch (error: any) {
+      console.error("Error in upsertStats:", error);
+      res.status(400).json({
+        isSuccess: false,
+        message: error.message || "Something went wrong.",
+      });
+    }
+  }
 }
