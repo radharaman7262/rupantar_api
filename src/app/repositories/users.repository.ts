@@ -616,8 +616,9 @@ export default class UserRepository extends CommonRepository<UsersModel> {
 
       if (statsArray.includes(type)) {
         // if (type === 'reach' || type === 'impact') {
-        query = `UPDATE stats_master SET stats = ?, description = ? WHERE section_id = (SELECT id FROM section_master WHERE slug = ?) AND id = ?`;
-        values = [data.stats, data.description, type, id];
+        // console.log(data.stats, data.description, type, id);
+        query = `UPDATE stats_master SET stats = ?, description = ? WHERE id = ?`;
+        values = [data.stats, data.description, id];
       } else {
         query = `UPDATE content_master SET title = ?, description = ?, name = ?, event = ?, imageUrl = ?, videoUrl = ?, alt_img = ?, createdBy = ?, updatedBy = ? WHERE id = ?`;
         // values = [data.title, data.description, data.name, data.event, data.imageUrl, data.videoUrl, adminId, adminId, type, id];
