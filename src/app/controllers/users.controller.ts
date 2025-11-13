@@ -386,7 +386,7 @@ export default class UsersController extends BaseController {
 
   // Get content by id
   @route("/get-content/:id")
-  @before([verifyAuthorization, new VerifyTokenMiddleware().verifyToken])
+  // @before([verifyAuthorization, new VerifyTokenMiddleware().verifyToken])
   @GET()
   async getAdminContentByPageAsync(req: Request, res: Response): Promise<any> {
     try {
@@ -524,6 +524,7 @@ export default class UsersController extends BaseController {
       if (type == "reach" || type == "impact") {
         const { stats, description } = req.body;
         const data = { stats, description };
+        // console.log(data);
         const update = await this.usersService.editContentAsync(data, type, id);
       } else {
         let { title, description, name, event, imageUrl, alt_img } = req.body;
