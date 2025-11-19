@@ -1305,4 +1305,96 @@ export default class UsersController extends BaseController {
       });
     }
   }
+
+  // Blog Categories
+  @route("/categories")
+  @before([verifyAuthorization, new VerifyTokenMiddleware().verifyToken])
+  @POST()
+  async createCategory(req: Request, res: Response) {
+    try {
+      const adminId = 1;
+      const category = await this.usersService.createCategory(
+        req.body,
+        adminId
+      );
+      res.status(201).json({ isSuccess: true, data: category });
+    } catch (error: any) {
+      res.status(400).json({ isSuccess: false, message: error.message });
+    }
+  }
+
+  @route("/categories")
+  @GET()
+  async getCategories(req: Request, res: Response) {
+    try {
+      const data = await this.usersService.getAllCategories();
+      res.status(200).json({ isSuccess: true, data });
+    } catch (error: any) {
+      res.status(400).json({ isSuccess: false, message: error.message });
+    }
+  }
+
+  @route("/categories/:id")
+  @GET()
+  async getCategoryById(req: Request, res: Response) {
+    try {
+      const category = await this.usersService.getCategoryById(
+        Number(req.params.id)
+      );
+      res.status(200).json({ isSuccess: true, data: category });
+    } catch (error: any) {
+      res.status(404).json({ isSuccess: false, message: error.message });
+    }
+  }
+
+  @route("/categories/:id")
+  @before([verifyAuthorization, new VerifyTokenMiddleware().verifyToken])
+  @PUT()
+  async updateCategory(req: Request, res: Response) {
+    try {
+      const adminId = 1;
+      const category = await this.usersService.updateCategory(
+        Number(req.params.id),
+        req.body,
+        adminId
+      );
+      res.status(200).json({ isSuccess: true, data: category });
+    } catch (error: any) {
+      res.status(400).json({ isSuccess: false, message: error.message });
+    }
+  }
+
+  @route("/categories/:id")
+  @before([verifyAuthorization, new VerifyTokenMiddleware().verifyToken])
+  @DELETE()
+  async softDeleteCategory(req: Request, res: Response) {
+    try {
+      const adminId = 1;
+      const result = await this.usersService.softDeleteCategory(
+        Number(req.params.id),
+        adminId
+      );
+      res.status(200).json({ isSuccess: true, data: result });
+    } catch (error: any) {
+      res.status(400).json({ isSuccess: false, message: error.message });
+    }
+  }
+
+  @route("/blogs")
+  @GET()
+  async getBlogs(req: Request, res: Response) {
+    try {
+      const result = await this.usersService.getBlogs(req.query);
+
+      res.status(200).json({
+        isSuccess: true,
+        data: result,
+      });
+    } catch (error: any) {
+      res.status(400).json({
+        isSuccess: false,
+        message: error.message,
+      });
+    }
+  }
 }

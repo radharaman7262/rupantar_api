@@ -1211,4 +1211,153 @@ export default class UserRepository extends CommonRepository<UsersModel> {
       return null;
     }
   }
+
+  // Blog Category
+  async insertCategory(data: any) {
+    const sql = `
+      INSERT INTO category_master (name, status, created_by, updated_by)
+      VALUES (?, ?, ?, ?)
+    `;
+    const conn = await this.db.connectMysql();
+
+    const values = [data.name, data.status, data.created_by, data.updated_by];
+    const [result]: any = await conn.execute(sql, values);
+    return this.findById(result.insertId);
+  }
+
+  async findAll() {
+    const conn = await this.db.connectMysql();
+    const [rows]: any = await conn.execute(`
+      SELECT * FROM category_master WHERE status = 1 ORDER BY id DESC
+    `);
+    return rows;
+  }
+
+  async findById(id: number) {
+    const conn = await this.db.connectMysql();
+    const [rows]: any = await conn.execute(
+      `SELECT * FROM category_master WHERE id = ?`,
+      [id]
+    );
+    return rows[0];
+  }
+
+  async updateCategory(data: any) {
+    const sql = `
+      UPDATE category_master
+      SET name = ?, status = ?, updated_by = ?
+      WHERE id = ?
+    `;
+    const conn = await this.db.connectMysql();
+    const values = [data.name, data.status, data.updated_by, data.id];
+    const [result]: any = await conn.execute(sql, values);
+    return result.affectedRows > 0 ? this.findById(data.id) : null;
+  }
+
+  async softDeleteCategory(id: number, updated_by: number) {
+    const sql = `
+      UPDATE category_master
+      SET status = 0, updated_by = ?
+      WHERE id = ?
+    `;
+    const conn = await this.db.connectMysql();
+    const [result]: any = await conn.execute(sql, [updated_by, id]);
+    return result.affectedRows > 0;
+  }
+
+  async getBlogs(filters: any) {
+    let sql = `
+      SELECT 
+        b.id,
+        b.category_Id,
+        c.name AS category_name,
+        b.title,
+        b.description,
+        b.slug,
+        b.view_count,
+        b.image_url,
+        b.status,
+        b.created_At,
+        b.updated_At,
+        b.created_by,
+        b.updated_by
+      FROM blog_master b
+      INNER JOIN category_master c ON b.category_Id = c.id
+      WHERE 1=1
+    `;
+
+    const params: any[] = [];
+
+    // ---------------------------------
+    // OPTIONAL FILTERS
+    // ---------------------------------
+
+    if (filters.category_id) {
+      sql += ` AND b.category_Id = ?`;
+      params.push(filters.category_id);
+    }
+
+    if (filters.status !== undefined) {
+      sql += ` AND b.status = ?`;
+      params.push(filters.status);
+    }
+
+    if (filters.created_by) {
+      sql += ` AND b.created_by = ?`;
+      params.push(filters.created_by);
+    }
+
+    if (filters.search) {
+      sql += ` AND (b.title LIKE ? OR b.description LIKE ?)`;
+      params.push(`%${filters.search}%`, `%${filters.search}%`);
+    }
+
+    if (filters.min_views) {
+      sql += ` AND b.view_count >= ?`;
+      params.push(filters.min_views);
+    }
+
+    if (filters.max_views) {
+      sql += ` AND b.view_count <= ?`;
+      params.push(filters.max_views);
+    }
+
+    // ---------------------------------
+    // SORTING SUPPORT
+    // ---------------------------------
+
+    let sortColumn = "b.created_At"; // default
+    let sortOrder = "DESC"; // default
+
+    const allowedSort = ["id", "created_At", "view_count"];
+    const allowedOrder = ["asc", "desc"];
+
+    if (filters.sort_by && allowedSort.includes(filters.sort_by)) {
+      sortColumn = `b.${filters.sort_by}`;
+    }
+
+    if (filters.order && allowedOrder.includes(filters.order.toLowerCase())) {
+      sortOrder = filters.order.toUpperCase();
+    }
+
+    sql += ` ORDER BY ${sortColumn} ${sortOrder}`;
+
+    // ---------------------------------
+    // PAGINATION (optional)
+    // ---------------------------------
+
+    if (filters.limit) {
+      sql += ` LIMIT ?`;
+      params.push(Number(filters.limit));
+    }
+
+    if (filters.offset) {
+      sql += ` OFFSET ?`;
+      params.push(Number(filters.offset));
+    }
+    const conn = await this.db.connectMysql();
+
+    const [rows]: any = await conn.execute(sql, params);
+    return rows;
+  }
 }
