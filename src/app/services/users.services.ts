@@ -778,4 +778,49 @@ export default class UsersService extends BaseService {
 
     return results;
   }
+
+  // Blog Categories
+  createCategory(data: any, adminId: number) {
+    return this.usersRepository.insertCategory({
+      ...data,
+      status: 1,
+      created_by: adminId,
+      updated_by: adminId,
+    });
+  }
+
+  getAllCategories() {
+    return this.usersRepository.findAll();
+  }
+
+  getCategoryById(id: number) {
+    return this.usersRepository.findById(id);
+  }
+
+  updateCategory(id: number, data: any, adminId: number) {
+    return this.usersRepository.updateCategory({
+      id,
+      ...data,
+      updated_by: adminId,
+    });
+  }
+
+  softDeleteCategory(id: number, adminId: number) {
+    return this.usersRepository.softDeleteCategory(id, adminId);
+  }
+
+  async getBlogs(query: any) {
+    return this.usersRepository.getBlogs({
+      category_id: query.category_id,
+      status: query.status,
+      search: query.search,
+      created_by: query.created_by,
+      min_views: query.min_views,
+      max_views: query.max_views,
+      sort_by: query.sort_by,
+      order: query.order,
+      limit: query.limit,
+      offset: query.offset,
+    });
+  }
 }
