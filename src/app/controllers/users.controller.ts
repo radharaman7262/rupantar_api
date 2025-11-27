@@ -1513,7 +1513,7 @@ export default class UsersController extends BaseController {
     }
   }
 
-  // ----- DELETE -----
+  // ----- DELETE Blog -----
   @route("/blog/delete/:id")
   @before([verifyAuthorization, new VerifyTokenMiddleware().verifyToken])
   @DELETE()
