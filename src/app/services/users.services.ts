@@ -823,4 +823,49 @@ export default class UsersService extends BaseService {
       offset: query.offset,
     });
   }
+
+  //blog status update
+  // ----- GENERATE UNIQUE SLUG -----
+  async generateUniqueSlug(title: string, excludeId: number | null = null) {
+    const baseSlug = title
+      .toLowerCase()
+      .trim()
+      .replace(/[^a-z0-9\s-]/g, "")
+      .replace(/\s+/g, "-")
+      .replace(/-+/g, "-");
+
+    let slug = baseSlug;
+    let counter = 1;
+
+    while (await this.usersRepository.slugExists(slug, excludeId)) {
+      slug = `${baseSlug}-${counter}`;
+      counter++;
+    }
+
+    return slug;
+  }
+
+  async createBlog(data: any) {
+    data.slug = await this.generateUniqueSlug(data.title);
+    return await this.usersRepository.createBlog(data);
+  }
+
+  async updateBlog(id: number, data: any) {
+    if (data.title) {
+      data.slug = await this.generateUniqueSlug(data.title, id);
+    }
+    return await this.usersRepository.updateBlog(id, data);
+  }
+
+  async deleteBlog(id: number) {
+    return await this.usersRepository.deleteBlog(id);
+  }
+
+  async getBlogById(id: number) {
+    return await this.usersRepository.getBlogById(id);
+  }
+
+  async getAllBlogs() {
+    return await this.usersRepository.getAllBlogs();
+  }
 }
