@@ -23,6 +23,10 @@ import nodemailer from "nodemailer";
 import { error } from "console";
 import sharp from "sharp";
 import { uploadPartner } from "../middlewares/partner.upload";
+import { uploadBlog } from "../middlewares/blog.upload";
+
+import fs from "fs";
+import path from "path";
 
 function toSlug(text: string): string {
   return text
@@ -1203,31 +1207,60 @@ export default class UsersController extends BaseController {
 
   //partner upload
   @route("/upsert-partner-logo")
-  @before([verifyAuthorization, new VerifyTokenMiddleware().verifyToken])
+  @before([
+    verifyAuthorization,
+    new VerifyTokenMiddleware().verifyToken,
+    uploadPartner.array("files", 20), // <-- form-data key: files
+  ])
   @POST()
   async upsertPartnerLogo(req: Request, res: Response) {
     try {
-      const logos = req.body; // array of logos from frontend
-      const adminId = 1; // replace with token data
+      const adminId = 1; // from token
 
-      const formattedLogos = logos.map((l) => ({
-        id: l.id || null,
-        img_url: l.img_url,
-        alt_img: l.alt_img || "",
-        created_by: adminId,
-        updated_by: adminId,
-        status: 1,
-      }));
+      // Uploaded files (in same order as sent)
+      const files = req.files as Express.Multer.File[];
+
+      // Meta data array from form-data "data" field
+      // data = '[{"id":1,"alt_img":"Updated Logo"}, ...]'
+      const logos = JSON.parse(req.body.data || "[]");
+
+      if (!Array.isArray(logos) || logos.length === 0) {
+        return res.status(400).json({
+          isSuccess: false,
+          message: "No logo data provided.",
+        });
+      }
+
+      const formattedLogos = logos.map((l: any, index: number) => {
+        const file = files[index]; // map by index
+
+        let imgUrl = l.img_url || null;
+
+        // If new file uploaded for this index, override img_url
+        if (file) {
+          imgUrl = `/uploads/partner/${file.filename}`;
+        }
+
+        return {
+          id: l.id || null, // if present -> update, else -> insert
+          img_url: imgUrl,
+          alt_img: l.alt_img || "",
+          created_by: adminId,
+          updated_by: adminId,
+          status: 1,
+        };
+      });
 
       const result = await this.usersService.upsertPartnerLogos(formattedLogos);
 
-      res.status(200).json({
+      return res.status(200).json({
         isSuccess: true,
         message: "Logos upserted successfully.",
         data: result,
       });
     } catch (error: any) {
-      res.status(400).json({
+      console.error(error);
+      return res.status(400).json({
         isSuccess: false,
         message: error.message || "Something went wrong.",
       });
@@ -1395,6 +1428,129 @@ export default class UsersController extends BaseController {
         isSuccess: false,
         message: error.message,
       });
+    }
+  }
+
+  // More blog-related endpoints can be added here
+  // ----- CREATE -----
+  @route("/blog/create")
+  @before([
+    verifyAuthorization,
+    new VerifyTokenMiddleware().verifyToken,
+    uploadBlog.single("image"), // form-data key: image
+  ])
+  @POST()
+  async createBlog(req: Request, res: Response) {
+    try {
+      const adminId = 1; // or from token
+
+      const body: any = req.body;
+      const file = (req as any).file;
+
+      if (!body.title) {
+        return res
+          .status(400)
+          .json({ isSuccess: false, message: "Title is required" });
+      }
+
+      // image path
+      body.image_url = file ? `/uploads/blogs/${file.filename}` : null;
+
+      body.created_by = adminId;
+      body.updated_by = adminId;
+
+      const result = await this.usersService.createBlog(body);
+
+      return res.json({
+        isSuccess: true,
+        message: "Blog created successfully",
+        data: result,
+      });
+    } catch (err: any) {
+      console.error(err);
+      return res.status(400).json({
+        isSuccess: false,
+        message: err.message || "Something went wrong",
+      });
+    }
+  }
+  // ----- UPDATE -----
+  @route("/blog/update/:id")
+  @before([
+    verifyAuthorization,
+    new VerifyTokenMiddleware().verifyToken,
+    uploadBlog.single("image"), // optional new image
+  ])
+  @PUT()
+  async updateBlog(req: Request, res: Response) {
+    try {
+      const id = Number(req.params.id);
+      const adminId = 1; // from token
+
+      const body: any = req.body;
+      const file = (req as any).file;
+
+      // if new image uploaded, set new image_url
+      if (file) {
+        body.image_url = `/uploads/blogs/${file.filename}`;
+      } // else body.image_url undefined → repo keeps old one
+
+      body.updated_by = adminId;
+
+      const result = await this.usersService.updateBlog(id, body);
+
+      return res.json({
+        isSuccess: true,
+        message: "Blog updated successfully",
+        data: result,
+      });
+    } catch (err: any) {
+      console.error(err);
+      return res.status(400).json({
+        isSuccess: false,
+        message: err.message || "Something went wrong",
+      });
+    }
+  }
+
+  // ----- DELETE -----
+  @route("/blog/delete/:id")
+  @before([verifyAuthorization, new VerifyTokenMiddleware().verifyToken])
+  @DELETE()
+  async deleteBlog(req: Request, res: Response) {
+    try {
+      const id = Number(req.params.id);
+      await this.usersService.deleteBlog(id);
+
+      return res.json({ isSuccess: true, message: "Blog deleted" });
+    } catch (err: any) {
+      return res.status(400).json({ isSuccess: false, message: err.message });
+    }
+  }
+
+  // ----- GET ONE -----
+  @route("/blog/:id")
+  @GET()
+  async getBlogById(req: Request, res: Response) {
+    try {
+      const id = Number(req.params.id);
+      const data = await this.usersService.getBlogById(id);
+
+      return res.json({ isSuccess: true, data });
+    } catch (err: any) {
+      return res.status(400).json({ isSuccess: false, message: err.message });
+    }
+  }
+
+  // ----- GET ALL -----
+  @route("/allbogs")
+  @GET()
+  async getAllBlogs(req: Request, res: Response) {
+    try {
+      const data = await this.usersService.getAllBlogs();
+      return res.json({ isSuccess: true, data });
+    } catch (err: any) {
+      return res.status(400).json({ isSuccess: false, message: err.message });
     }
   }
 }

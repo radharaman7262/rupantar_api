@@ -6,6 +6,8 @@ import CommonRepository from "./common.repository";
 import { statsArray } from "../services/enum";
 import { ziiei_blogs_casestudy } from "../services/enum";
 import "dotenv/config";
+import fs from "fs";
+import path from "path";
 export default class UserRepository extends CommonRepository<UsersModel> {
   public db: any;
   constructor(database) {
@@ -1358,6 +1360,164 @@ export default class UserRepository extends CommonRepository<UsersModel> {
     const conn = await this.db.connectMysql();
 
     const [rows]: any = await conn.execute(sql, params);
+    return rows;
+  }
+
+  // blog CRUD operations can be added here
+
+  async slugExists(slug: string, excludeId: number | null = null) {
+    let sql = `SELECT id FROM blog_master WHERE slug = ?`;
+    let params: any[] = [slug];
+
+    if (excludeId) {
+      sql += ` AND id != ?`;
+      params.push(excludeId);
+    }
+
+    const conn = await this.db.connectMysql();
+    const [rows]: any = await conn.execute(sql, params);
+    return rows.length > 0;
+  }
+
+  // ---------- CREATE ----------
+  async createBlog(data: any) {
+    const sql = `
+    INSERT INTO blog_master 
+    (category_Id, title, description, slug, view_count, image_url, status, created_by, updated_by, meta_title, keywords, meta_desription)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `;
+
+    const values = [
+      data.category_Id,
+      data.title,
+      data.description,
+      data.slug,
+      0,
+      data.image_url, // <- e.g. /uploads/blogs/blog-123.png
+      data.status || 1,
+      data.created_by,
+      data.updated_by,
+      data.meta_title,
+      data.keywords,
+      data.meta_desription,
+    ];
+
+    const conn = await this.db.connectMysql();
+    const [result]: any = await conn.execute(sql, values);
+
+    const [rows]: any = await conn.execute(
+      "SELECT * FROM blog_master WHERE id = ?",
+      [result.insertId]
+    );
+
+    return rows[0];
+  }
+
+  // ---------- UPDATE ----------
+  async updateBlog(id: number, data: any) {
+    const conn = await this.db.connectMysql();
+
+    // 1️⃣ Fetch existing row to know old image
+    const [oldRows]: any = await conn.execute(
+      "SELECT image_url FROM blog_master WHERE id = ?",
+      [id]
+    );
+
+    const oldImage = oldRows[0]?.image_url || null;
+
+    // 2️⃣ If no new image passed, keep old image
+    if (!data.image_url) {
+      data.image_url = oldImage;
+    }
+
+    // 3️⃣ If new image uploaded & path changed → delete old file
+    if (data.image_url && oldImage && data.image_url !== oldImage) {
+      const fullPath = path.join(__dirname, "../../", oldImage); // adjust if needed
+      try {
+        if (fs.existsSync(fullPath)) {
+          fs.unlinkSync(fullPath);
+        }
+      } catch (err) {
+        console.error("Error deleting old blog image:", err);
+      }
+    }
+
+    const sql = `
+    UPDATE blog_master 
+    SET category_Id = ?, 
+        title = ?, 
+        description = ?, 
+        slug = ?, 
+        image_url = ?, 
+        status = ?, 
+        updated_by = ?, 
+        meta_title = ?, 
+        keywords = ?, 
+        meta_desription = ?
+    WHERE id = ?
+  `;
+
+    const values = [
+      data.category_Id,
+      data.title,
+      data.description,
+      data.slug,
+      data.image_url,
+      data.status,
+      data.updated_by,
+      data.meta_title,
+      data.keywords,
+      data.meta_desription,
+      id,
+    ];
+
+    await conn.execute(sql, values);
+
+    const [rows]: any = await conn.execute(
+      "SELECT * FROM blog_master WHERE id = ?",
+      [id]
+    );
+
+    return rows[0];
+  }
+
+  // ---------- DELETE ----------
+  async deleteBlog(id: number) {
+    const conn = await this.db.connectMysql();
+
+    const [oldRows]: any = await conn.execute(
+      "SELECT image_url FROM blog_master WHERE id = ?",
+      [id]
+    );
+
+    const oldImage = oldRows[0]?.image_url;
+    if (oldImage) {
+      const fullPath = path.join(__dirname, "../../", oldImage);
+      if (fs.existsSync(fullPath)) fs.unlinkSync(fullPath);
+    }
+
+    const sql = `DELETE FROM blog_master WHERE id = ?`;
+    const [result]: any = await conn.execute(sql, [id]);
+
+    return result.affectedRows > 0;
+  }
+
+  // ---------- GET ONE ----------
+  async getBlogById(id: number) {
+    const conn = await this.db.connectMysql();
+    const [rows]: any = await conn.execute(
+      "SELECT * FROM blog_master WHERE id = ?",
+      [id]
+    );
+    return rows[0] || null;
+  }
+
+  // ---------- GET ALL ----------
+  async getAllBlogs() {
+    const conn = await this.db.connectMysql();
+    const [rows]: any = await conn.execute(
+      "SELECT * FROM blog_master ORDER BY created_At DESC"
+    );
     return rows;
   }
 }
