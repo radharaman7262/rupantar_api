@@ -244,7 +244,7 @@ export default class UsersController extends BaseController {
   }
   //----------------------------------------------------------------------------------
   @route("/get-pages")
-  @before([verifyAuthorization, new VerifyTokenMiddleware().verifyToken])
+  //@before([verifyAuthorization, new VerifyTokenMiddleware().verifyToken])
   @GET()
   async getPagesAsync(req: Request, res: Response): Promise<any> {
     try {
@@ -1513,7 +1513,7 @@ export default class UsersController extends BaseController {
     }
   }
 
-  // ----- DELETE -----
+  // ----- DELETE Blog -----
   @route("/blog/delete/:id")
   @before([verifyAuthorization, new VerifyTokenMiddleware().verifyToken])
   @DELETE()
@@ -1551,6 +1551,27 @@ export default class UsersController extends BaseController {
       return res.json({ isSuccess: true, data });
     } catch (err: any) {
       return res.status(400).json({ isSuccess: false, message: err.message });
+    }
+  }
+
+  @route("/view-count/:id")
+  @PUT()
+  async updateViewCount(req: Request, res: Response) {
+    try {
+      const id = Number(req.params.id);
+
+      const result = await this.usersService.incrementViewCount(id);
+
+      return res.json({
+        isSuccess: true,
+        message: "View count updated",
+        data: result,
+      });
+    } catch (error: any) {
+      return res.status(400).json({
+        isSuccess: false,
+        message: error.message,
+      });
     }
   }
 }

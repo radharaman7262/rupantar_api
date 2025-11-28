@@ -148,7 +148,7 @@ export default class UserRepository extends CommonRepository<UsersModel> {
       // const allPages = `select distinct(page), page_id from content_master`;
       const allPages = ` SELECT DISTINCT pm.slug, pm.id AS page_id, pm.name AS page
         FROM content_master cm
-        JOIN page_master pm ON cm.page_id = pm.id `;
+        right JOIN page_master pm ON cm.page_id = pm.id `;
       return this.db.connectMysql().then(async (connection) => {
         return connection.execute(allPages).then((allPages) => {
           return allPages[0];
@@ -1519,5 +1519,25 @@ export default class UserRepository extends CommonRepository<UsersModel> {
       "SELECT * FROM blog_master ORDER BY created_At DESC"
     );
     return rows;
+  }
+
+  async incrementViewCount(id: number) {
+    const conn = await this.db.connectMysql();
+
+    const sql = `
+    UPDATE blog_master 
+    SET view_count = IFNULL(view_count, 0) + 1,
+        updated_At = CURRENT_TIMESTAMP
+    WHERE id = ?
+  `;
+
+    await conn.execute(sql, [id]);
+
+    const [rows]: any = await conn.execute(
+      "SELECT id, view_count FROM blog_master WHERE id = ?",
+      [id]
+    );
+
+    return rows[0];
   }
 }

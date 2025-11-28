@@ -868,4 +868,8 @@ export default class UsersService extends BaseService {
   async getAllBlogs() {
     return await this.usersRepository.getAllBlogs();
   }
+
+  async incrementViewCount(id: number) {
+    return await this.usersRepository.incrementViewCount(id);
+  }
 }
