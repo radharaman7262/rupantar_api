@@ -1540,4 +1540,15 @@ export default class UserRepository extends CommonRepository<UsersModel> {
 
     return rows[0];
   }
+
+  async getBlogBySlug(slug: string) {
+    const conn = await this.db.connectMysql();
+
+    const [rows]: any = await conn.execute(
+      "SELECT * FROM blog_master WHERE slug = ? LIMIT 1",
+      [slug]
+    );
+
+    return rows[0] || null;
+  }
 }

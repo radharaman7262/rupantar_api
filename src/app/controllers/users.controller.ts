@@ -1541,6 +1541,26 @@ export default class UsersController extends BaseController {
       return res.status(400).json({ isSuccess: false, message: err.message });
     }
   }
+  // slug
+  @route("/blog/slug/:slug")
+  @GET()
+  async getBlogBySlug(req: Request, res: Response) {
+    try {
+      const slug = req.params.slug;
+
+      const data = await this.usersService.getBlogBySlug(slug);
+
+      return res.json({
+        isSuccess: true,
+        data,
+      });
+    } catch (err: any) {
+      return res.status(400).json({
+        isSuccess: false,
+        message: err.message,
+      });
+    }
+  }
 
   // ----- GET ALL -----
   @route("/allbogs")
