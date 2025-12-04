@@ -1270,19 +1270,8 @@ export default class UserRepository extends CommonRepository<UsersModel> {
   async getBlogs(filters: any) {
     let sql = `
       SELECT 
-        b.id,
-        b.category_Id,
         c.name AS category_name,
-        b.title,
-        b.description,
-        b.slug,
-        b.view_count,
-        b.image_url,
-        b.status,
-        b.created_At,
-        b.updated_At,
-        b.created_by,
-        b.updated_by
+       b.*
       FROM blog_master b
       INNER JOIN category_master c ON b.category_Id = c.id
       WHERE 1=1
