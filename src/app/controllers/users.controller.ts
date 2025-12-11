@@ -1594,4 +1594,22 @@ export default class UsersController extends BaseController {
       });
     }
   }
+
+  @route("/newsroom")
+  @GET()
+  async getNews(req: Request, res: Response) {
+    try {
+      const result = await this.usersService.getNews(req.query);
+
+      res.status(200).json({
+        isSuccess: true,
+        data: result,
+      });
+    } catch (error: any) {
+      res.status(400).json({
+        isSuccess: false,
+        message: error.message,
+      });
+    }
+  }
 }
