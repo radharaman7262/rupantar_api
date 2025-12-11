@@ -876,4 +876,13 @@ export default class UsersService extends BaseService {
   async getBlogBySlug(slug: string) {
     return await this.usersRepository.getBlogBySlug(slug);
   }
+
+  async getNews(query: any) {
+    return this.usersRepository.getNews({
+      sort_by: query.sort_by,
+      order: query.order,
+      limit: query.limit,
+      offset: query.offset,
+    });
+  }
 }

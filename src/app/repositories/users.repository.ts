@@ -1540,4 +1540,45 @@ export default class UserRepository extends CommonRepository<UsersModel> {
 
     return rows[0] || null;
   }
+
+  async getNews(filters: any) {
+    let sql = `
+      SELECT 
+       n.*
+      FROM news_master n
+      WHERE 1=1
+    `;
+
+    const params: any[] = [];
+
+    let sortColumn = "n.created_At"; // default
+    let sortOrder = "DESC"; // default
+
+    const allowedSort = ["id", "created_At"];
+    const allowedOrder = ["asc", "desc"];
+
+    if (filters.sort_by && allowedSort.includes(filters.sort_by)) {
+      sortColumn = `n.${filters.sort_by}`;
+    }
+
+    if (filters.order && allowedOrder.includes(filters.order.toLowerCase())) {
+      sortOrder = filters.order.toUpperCase();
+    }
+
+    sql += ` ORDER BY ${sortColumn} ${sortOrder}`;
+
+    if (filters.limit) {
+      sql += ` LIMIT ?`;
+      params.push(Number(filters.limit));
+    }
+
+    if (filters.offset) {
+      sql += ` OFFSET ?`;
+      params.push(Number(filters.offset));
+    }
+    const conn = await this.db.connectMysql();
+
+    const [rows]: any = await conn.execute(sql, params);
+    return rows;
+  }
 }
