@@ -10,7 +10,7 @@ import {
   PUT,
   route,
 } from "awilix-express";
-import { Request, response, Response } from "express";
+import { Request, Response } from "express";
 import BaseController from "./base.controller";
 import multer from "multer";
 import JWTHelper from "../helpers/jwt.helper";
@@ -1437,7 +1437,11 @@ export default class UsersController extends BaseController {
   @before([
     verifyAuthorization,
     new VerifyTokenMiddleware().verifyToken,
-    uploadBlog.single("image"), // form-data key: image
+    // uploadBlog.single("image"), // form-data key: image
+    uploadBlog.fields([
+      { name: "image_url", maxCount: 1 },
+      { name: "banner_image_url", maxCount: 1 },
+    ]),
   ])
   @POST()
   async createBlog(req: Request, res: Response) {
@@ -1445,12 +1449,21 @@ export default class UsersController extends BaseController {
       const adminId = 1; // or from token
 
       const body: any = req.body;
-      const file = (req as any).file;
+      const file = (req as any).files;
 
       if (!body.title) {
         return res
           .status(400)
           .json({ isSuccess: false, message: "Title is required" });
+      }
+      if (body.status === 3) {
+        if (!body.banner_image_url) {
+          return res.status(400).json({
+            isSuccess: false,
+            message: "Image for banner is required",
+          });
+        }
+        body.banner_image_url = file ? `/uploads/${file.filename}` : null;
       }
 
       // image path
@@ -1610,20 +1623,6 @@ export default class UsersController extends BaseController {
         isSuccess: false,
         message: error.message,
       });
-    }
-  }
-
-  // ----- GET ONE -----
-  @route("/news/:id")
-  @GET()
-  async getNewsById(req: Request, res: Response) {
-    try {
-      const id = Number(req.params.id);
-      const data = await this.usersService.getNewsById(id);
-
-      return res.json({ isSuccess: true, data });
-    } catch (err: any) {
-      return res.status(400).json({ isSuccess: false, message: err.message });
     }
   }
 }
