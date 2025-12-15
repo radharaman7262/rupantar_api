@@ -885,4 +885,12 @@ export default class UsersService extends BaseService {
       offset: query.offset,
     });
   }
+
+  async getNewsById(id: number) {
+    try {
+      return await this.usersRepository.getNewsById(id);
+    } catch (error) {
+      throw error;
+    }
+  }
 }
