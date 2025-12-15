@@ -1581,4 +1581,21 @@ export default class UserRepository extends CommonRepository<UsersModel> {
     const [rows]: any = await conn.execute(sql, params);
     return rows;
   }
+
+  async getNewsById(id: number) {
+    try {
+      const conn = await this.db.connectMysql();
+      const [rows]: any = await conn.execute(
+        "SELECT * FROM news_master WHERE id = ?",
+        [id]
+      );
+
+      if (!rows || rows.length === 0) {
+        throw new Error("News not found");
+      }
+      return rows[0] || null;
+    } catch (error) {
+      throw error;
+    }
+  }
 }

@@ -10,7 +10,7 @@ import {
   PUT,
   route,
 } from "awilix-express";
-import { Request, Response } from "express";
+import { Request, response, Response } from "express";
 import BaseController from "./base.controller";
 import multer from "multer";
 import JWTHelper from "../helpers/jwt.helper";
@@ -1610,6 +1610,20 @@ export default class UsersController extends BaseController {
         isSuccess: false,
         message: error.message,
       });
+    }
+  }
+
+  // ----- GET ONE -----
+  @route("/news/:id")
+  @GET()
+  async getNewsById(req: Request, res: Response) {
+    try {
+      const id = Number(req.params.id);
+      const data = await this.usersService.getNewsById(id);
+
+      return res.json({ isSuccess: true, data });
+    } catch (err: any) {
+      return res.status(400).json({ isSuccess: false, message: err.message });
     }
   }
 }
