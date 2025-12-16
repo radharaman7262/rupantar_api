@@ -1372,8 +1372,8 @@ export default class UserRepository extends CommonRepository<UsersModel> {
   async createBlog(data: any) {
     const sql = `
     INSERT INTO blog_master 
-    (category_Id, title, description, slug, view_count, image_url, status, created_by, updated_by, meta_title, keywords, meta_desription)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    (category_Id, title, description, slug, view_count, image_url, banner_image_url, status, created_by, updated_by, meta_title, keywords, meta_desription)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `;
 
     const values = [
@@ -1382,7 +1382,8 @@ export default class UserRepository extends CommonRepository<UsersModel> {
       data.description,
       data.slug,
       0,
-      data.image_url, // <- e.g. /uploads/blogs/blog-123.png
+      data.image_url, // <- e.g. /uploads/blog-123.png
+      data.banner_image_url ?? null,
       data.status || 1,
       data.created_by,
       data.updated_by,
@@ -1438,6 +1439,7 @@ export default class UserRepository extends CommonRepository<UsersModel> {
         description = ?, 
         slug = ?, 
         image_url = ?, 
+        banner_image_url = ?, 
         status = ?, 
         updated_by = ?, 
         meta_title = ?, 
@@ -1452,6 +1454,7 @@ export default class UserRepository extends CommonRepository<UsersModel> {
       data.description,
       data.slug,
       data.image_url,
+      data.banner_image_url ?? null,
       data.status,
       data.updated_by,
       data.meta_title,

@@ -10,7 +10,7 @@ import {
   PUT,
   route,
 } from "awilix-express";
-import { Request, response, Response } from "express";
+import { Request, Response } from "express";
 import BaseController from "./base.controller";
 import multer from "multer";
 import JWTHelper from "../helpers/jwt.helper";
@@ -1437,7 +1437,11 @@ export default class UsersController extends BaseController {
   @before([
     verifyAuthorization,
     new VerifyTokenMiddleware().verifyToken,
-    uploadBlog.single("image"), // form-data key: image
+    // uploadBlog.single("image"), // form-data key: image
+    uploadBlog.fields([
+      { name: "image", maxCount: 1 },
+      { name: "banner_image", maxCount: 1 },
+    ]),
   ])
   @POST()
   async createBlog(req: Request, res: Response) {
@@ -1445,16 +1449,33 @@ export default class UsersController extends BaseController {
       const adminId = 1; // or from token
 
       const body: any = req.body;
-      const file = (req as any).file;
+      const files = (req as any).files;
+
+      const image = files?.image?.[0];
+      const banner_image = files?.banner_image?.[0];
+
+      body.image_url = image ? `/uploads/${image.filename}` : null;
+      body.banner_image_url = null;
 
       if (!body.title) {
         return res
           .status(400)
           .json({ isSuccess: false, message: "Title is required" });
       }
+      if (Number(body.status) === 3) {
+        if (!banner_image) {
+          return res.status(400).json({
+            isSuccess: false,
+            message: "Image for banner is required",
+          });
+        }
+        body.banner_image_url = files
+          ? `/uploads/${banner_image.filename}`
+          : null;
+      }
 
       // image path
-      body.image_url = file ? `/uploads/blogs/${file.filename}` : null;
+      body.image = files ? `/uploads/${files.filename}` : null;
 
       body.created_by = adminId;
       body.updated_by = adminId;
@@ -1479,7 +1500,11 @@ export default class UsersController extends BaseController {
   @before([
     verifyAuthorization,
     new VerifyTokenMiddleware().verifyToken,
-    uploadBlog.single("image"), // optional new image
+    // uploadBlog.single("image"), // optional new image
+    uploadBlog.fields([
+      { name: "image", maxCount: 1 },
+      { name: "banner_image", maxCount: 1 },
+    ]),
   ])
   @PUT()
   async updateBlog(req: Request, res: Response) {
@@ -1488,12 +1513,30 @@ export default class UsersController extends BaseController {
       const adminId = 1; // from token
 
       const body: any = req.body;
-      const file = (req as any).file;
+      const files = (req as any).files;
+
+      const image = files?.image?.[0];
+      const banner_image = files?.banner_image?.[0];
 
       // if new image uploaded, set new image_url
-      if (file) {
-        body.image_url = `/uploads/blogs/${file.filename}`;
-      } // else body.image_url undefined → repo keeps old one
+      if (image) {
+        body.image_url = `/uploads/${image.filename}`;
+      }
+      if (banner_image) {
+        body.banner_image_url = `/uploads/${banner_image.filename}`;
+      }
+      // else body.image_url undefined → repo keeps old one
+
+      if (
+        Number(body.status) === 3 &&
+        !banner_image &&
+        !body.banner_image_url
+      ) {
+        return res.status(400).json({
+          isSuccess: false,
+          message: "Image for banner is required",
+        });
+      }
 
       body.updated_by = adminId;
 
@@ -1610,20 +1653,6 @@ export default class UsersController extends BaseController {
         isSuccess: false,
         message: error.message,
       });
-    }
-  }
-
-  // ----- GET ONE -----
-  @route("/news/:id")
-  @GET()
-  async getNewsById(req: Request, res: Response) {
-    try {
-      const id = Number(req.params.id);
-      const data = await this.usersService.getNewsById(id);
-
-      return res.json({ isSuccess: true, data });
-    } catch (err: any) {
-      return res.status(400).json({ isSuccess: false, message: err.message });
     }
   }
 }
