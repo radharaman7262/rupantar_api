@@ -1601,4 +1601,38 @@ export default class UserRepository extends CommonRepository<UsersModel> {
       throw error;
     }
   }
+
+  async blogsStatusUpdate(id: number, status: number): Promise<any> {
+    try {
+      let query = "";
+      let values: any[] = [];
+
+      query = `UPDATE blog_master SET status = ? WHERE id = ?`;
+      values = [status, id];
+
+      return this.db.connectMysql().then(async (connection) => {
+        const [result] = await connection.execute(query, values);
+        return result;
+      });
+    } catch (error) {
+      throw error;
+    }
+  }
+
+  async newsStatusUpdate(id: number, status: number): Promise<any> {
+    try {
+      let query = "";
+      let values: any[] = [];
+
+      query = `UPDATE news_master SET status = ? WHERE id = ?`;
+      values = [status, id];
+
+      return this.db.connectMysql().then(async (connection) => {
+        const [result] = await connection.execute(query, values);
+        return result;
+      });
+    } catch (error) {
+      throw error;
+    }
+  }
 }

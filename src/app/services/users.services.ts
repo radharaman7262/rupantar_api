@@ -893,4 +893,20 @@ export default class UsersService extends BaseService {
       throw error;
     }
   }
+
+  async blogsStatusUpdate(id: number, status: number) {
+    try {
+      return await this.usersRepository.blogsStatusUpdate(id, status);
+    } catch (error) {
+      throw error;
+    }
+  }
+
+  async newsStatusUpdate(id: number, status: number) {
+    try {
+      return await this.usersRepository.newsStatusUpdate(id, status);
+    } catch (error) {
+      throw error;
+    }
+  }
 }
