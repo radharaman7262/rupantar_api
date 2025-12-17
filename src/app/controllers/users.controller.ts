@@ -1668,4 +1668,50 @@ export default class UsersController extends BaseController {
       return res.status(400).json({ isSuccess: false, message: err.message });
     }
   }
+
+  @route("/blogs/:id/:status")
+  @PUT()
+  async blogsStatusUpdate(req: Request, res: Response) {
+    try {
+      const id = Number(req.params.id);
+
+      const status = Number(req.params.status);
+
+      const result = await this.usersService.blogsStatusUpdate(id,status);
+
+      return res.json({
+        isSuccess: true,
+        message: "Status updated",
+        data: result,
+      });
+    } catch (error: any) {
+      return res.status(400).json({
+        isSuccess: false,
+        message: error.message,
+      });
+    }
+  }
+
+  @route("/news/:id/:status")
+  @PUT()
+  async newsStatusUpdate(req: Request, res: Response) {
+    try {
+      const id = Number(req.params.id);
+
+      const status = Number(req.params.status);
+
+      const result = await this.usersService.newsStatusUpdate(id,status);
+
+      return res.json({
+        isSuccess: true,
+        message: "Status updated",
+        data: result,
+      });
+    } catch (error: any) {
+      return res.status(400).json({
+        isSuccess: false,
+        message: error.message,
+      });
+    }
+  }
 }
