@@ -909,4 +909,16 @@ export default class UsersService extends BaseService {
       throw error;
     }
   }
+
+  async createNews(data: any) {
+    data.slug = await this.generateUniqueSlug(data.title);
+    return await this.usersRepository.createNews(data);
+  }
+
+  async updateNews(id: number, data: any) {
+    if (data.title) {
+      data.slug = await this.generateUniqueSlug(data.title, id);
+    }
+    return await this.usersRepository.updateNews(id, data);
+  }
 }

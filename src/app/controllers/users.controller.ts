@@ -1618,6 +1618,7 @@ export default class UsersController extends BaseController {
   }
 
   @route("/view-count/:id")
+  @before([verifyAuthorization, new VerifyTokenMiddleware().verifyToken])
   @PUT()
   async updateViewCount(req: Request, res: Response) {
     try {
@@ -1670,6 +1671,7 @@ export default class UsersController extends BaseController {
   }
 
   @route("/blogs/:id/:status")
+  @before([verifyAuthorization, new VerifyTokenMiddleware().verifyToken])
   @PUT()
   async blogsStatusUpdate(req: Request, res: Response) {
     try {
@@ -1677,7 +1679,7 @@ export default class UsersController extends BaseController {
 
       const status = Number(req.params.status);
 
-      const result = await this.usersService.blogsStatusUpdate(id,status);
+      const result = await this.usersService.blogsStatusUpdate(id, status);
 
       return res.json({
         isSuccess: true,
@@ -1693,6 +1695,7 @@ export default class UsersController extends BaseController {
   }
 
   @route("/news/:id/:status")
+  @before([verifyAuthorization, new VerifyTokenMiddleware().verifyToken])
   @PUT()
   async newsStatusUpdate(req: Request, res: Response) {
     try {
@@ -1700,7 +1703,7 @@ export default class UsersController extends BaseController {
 
       const status = Number(req.params.status);
 
-      const result = await this.usersService.newsStatusUpdate(id,status);
+      const result = await this.usersService.newsStatusUpdate(id, status);
 
       return res.json({
         isSuccess: true,
@@ -1711,6 +1714,136 @@ export default class UsersController extends BaseController {
       return res.status(400).json({
         isSuccess: false,
         message: error.message,
+      });
+    }
+  }
+
+  // ----- CREATE -----
+  @route("/news/create")
+  @before([
+    verifyAuthorization,
+    new VerifyTokenMiddleware().verifyToken,
+    uploadBlog.fields([
+      { name: "image", maxCount: 1 },
+      { name: "banner_image", maxCount: 1 },
+    ]),
+  ])
+  @POST()
+  async createNews(req: Request, res: Response) {
+    try {
+      const adminId = 1; // or from token
+
+      const body: any = req.body;
+      const files = (req as any).files;
+
+      const image = files?.image?.[0];
+      const banner_image = files?.banner_image?.[0];
+
+      body.image_url = image ? `/uploads/${image.filename}` : null;
+      body.banner_image_url = null;
+
+      if (!body.title) {
+        return res
+          .status(400)
+          .json({ isSuccess: false, message: "Title is required" });
+      }
+      if (Number(body.status) === 3) {
+        if (!banner_image) {
+          return res.status(400).json({
+            isSuccess: false,
+            message: "Image for banner is required",
+          });
+        }
+        body.banner_image_url = files
+          ? `/uploads/${banner_image.filename}`
+          : null;
+      }
+
+      // image path
+      body.image = files ? `/uploads/${files.filename}` : null;
+
+      body.created_by = adminId;
+      body.updated_by = adminId;
+
+      const result = await this.usersService.createNews(body);
+
+      return res.json({
+        isSuccess: true,
+        message: "News created successfully",
+        data: result,
+      });
+    } catch (err: any) {
+      console.error(err);
+      return res.status(400).json({
+        isSuccess: false,
+        message: err.message || "Something went wrong",
+      });
+    }
+  }
+
+  @route("/newsroom/news/update/:id")
+  @before([
+    verifyAuthorization,
+    new VerifyTokenMiddleware().verifyToken,
+    uploadBlog.fields([
+      { name: "image", maxCount: 1 },
+      { name: "banner_image", maxCount: 1 },
+    ]),
+  ])
+  @PUT()
+  async updateNews(req: Request, res: Response) {
+    try {
+      const id = Number(req.params.id);
+      const adminId = 1;
+
+      const body: any = req.body;
+      const files = (req as any).files;
+
+      const image = files?.image?.[0];
+      const banner_image = files?.banner_image?.[0];
+
+      // if new image uploaded, set new image_url
+      if (image) {
+        body.image_url = `/uploads/${image.filename}`;
+      }
+      if (banner_image) {
+        body.banner_image_url = `/uploads/${banner_image.filename}`;
+      }
+      // else body.image_url undefined → repo keeps old one
+
+      if (Number(body.status) !== 3 && banner_image) {
+        return res.status(400).json({
+          isSuccess: false,
+          message: "Banner image is only allowed when status is active",
+        });
+      }
+
+      if (
+        Number(body.status) === 3 &&
+        !banner_image &&
+        !body.banner_image_url
+      ) {
+        return res.status(400).json({
+          isSuccess: false,
+          message: "Image for banner is required",
+        });
+      }
+
+      body.updated_by = adminId;
+
+      const result = await this.usersService.updateNews(id, body);
+      console.log(result);
+
+      return res.json({
+        isSuccess: true,
+        message: "News updated successfully",
+        data: result,
+      });
+    } catch (err: any) {
+      console.error(err);
+      return res.status(400).json({
+        isSuccess: false,
+        message: err.message || "Something went wrong",
       });
     }
   }
