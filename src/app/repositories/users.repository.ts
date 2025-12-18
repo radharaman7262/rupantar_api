@@ -1606,6 +1606,17 @@ export default class UserRepository extends CommonRepository<UsersModel> {
     try {
       let query = "";
       let values: any[] = [];
+      const conn = await this.db.connectMysql();
+
+      if (status === 3) {
+        const [rows]: any = await conn.execute(
+          "SELECT COUNT(*) AS count FROM blog_master WHERE status = 3"
+        );
+
+        if (rows[0].count >= 3) {
+          throw new Error("Only 3 blog items can have active status");
+        }
+      }
 
       query = `UPDATE blog_master SET status = ? WHERE id = ?`;
       values = [status, id];
@@ -1623,6 +1634,17 @@ export default class UserRepository extends CommonRepository<UsersModel> {
     try {
       let query = "";
       let values: any[] = [];
+      const conn = await this.db.connectMysql();
+
+      if (status === 3) {
+        const [rows]: any = await conn.execute(
+          "SELECT COUNT(*) AS count FROM news_master WHERE status = 3"
+        );
+
+        if (rows[0].count >= 3) {
+          throw new Error("Only 3 news items can have active status");
+        }
+      }
 
       query = `UPDATE news_master SET status = ? WHERE id = ?`;
       values = [status, id];
@@ -1634,5 +1656,123 @@ export default class UserRepository extends CommonRepository<UsersModel> {
     } catch (error) {
       throw error;
     }
+  }
+
+  // ---------- CREATE ----------
+  async createNews(data: any) {
+    const sql = `
+    INSERT INTO news_master 
+    (title, description, slug, image_url, banner_image_url, status, created_by, updated_by, meta_title, keywords, meta_desription, quotes_words,author_name)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `;
+
+    const values = [
+      data.title,
+      data.description,
+      data.slug,
+      data.image_url, // <- e.g. /uploads/blog-123.png
+      data.banner_image_url ?? null,
+      data.status || 1,
+      data.created_by,
+      data.updated_by,
+      data.meta_title,
+      data.keywords,
+      data.meta_desription,
+      ,
+      data.quotes_words,
+      data.author_name,
+    ];
+
+    const conn = await this.db.connectMysql();
+    const [result]: any = await conn.execute(sql, values);
+
+    const [rows]: any = await conn.execute(
+      "SELECT * FROM news_master WHERE id = ?",
+      [result.insertId]
+    );
+
+    return rows[0];
+  }
+
+  // ---------- UPDATE ----------
+  async updateNews(id: number, data: any) {
+    const conn = await this.db.connectMysql();
+
+    // 1️⃣ Fetch existing row to know old image
+    const [oldRows]: any = await conn.execute(
+      "SELECT image_url, banner_image_url FROM news_master WHERE id = ?",
+      [id]
+    );
+
+    const oldImage = oldRows[0]?.image_url || null;
+    const oldBannerImage = oldRows[0]?.banner_image_url || null;
+
+    // 2️⃣ If no new image passed, keep old image
+    if (!data.image_url) {
+      data.image_url = oldImage;
+    }
+
+    if (!data.banner_image_url) {
+      // if (!oldBannerImage) {
+      //   throw new Error("Banner image is required");
+      // }
+      // keep old banner if exists
+      data.banner_image_url = oldBannerImage;
+    }
+
+    // 3️⃣ If new image uploaded & path changed → delete old file
+    if (data.image_url && oldImage && data.image_url !== oldImage) {
+      const fullPath = path.join(__dirname, "../../", oldImage); // adjust if needed
+      try {
+        if (fs.existsSync(fullPath)) {
+          fs.unlinkSync(fullPath);
+        }
+      } catch (err) {
+        console.error("Error deleting old news image:", err);
+      }
+    }
+
+    const sql = `
+    UPDATE news_master 
+    SET 
+        title = ?, 
+        description = ?, 
+        slug = ?, 
+        image_url = ?, 
+        banner_image_url = ?, 
+        status = ?, 
+        updated_by = ?, 
+        meta_title = ?, 
+        keywords = ?, 
+        meta_desription = ?,
+        quotes_words = ?,
+        author_name = ?
+    WHERE id = ?
+  `;
+
+    const values = [
+      data.title,
+      data.description,
+      data.slug,
+      data.image_url,
+      data.banner_image_url ?? null,
+      data.status,
+      data.updated_by,
+      data.meta_title,
+      data.keywords,
+      data.meta_desription,
+      data.quotes_words,
+      data.author_name,
+      id,
+    ];
+
+    await conn.execute(sql, values);
+
+    const [rows]: any = await conn.execute(
+      "SELECT * FROM news_master WHERE id = ?",
+      [id]
+    );
+
+    return rows[0];
   }
 }
