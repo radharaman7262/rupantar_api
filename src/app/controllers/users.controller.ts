@@ -1454,7 +1454,7 @@ export default class UsersController extends BaseController {
       const image = files?.image?.[0];
       const banner_image = files?.banner_image?.[0];
 
-      body.image_url = image ? `/uploads/${image.filename}` : null;
+      body.image_url = image ? `uploads/${image.filename}` : null;
       body.banner_image_url = null;
 
       if (!body.title) {
@@ -1470,12 +1470,12 @@ export default class UsersController extends BaseController {
           });
         }
         body.banner_image_url = files
-          ? `/uploads/${banner_image.filename}`
+          ? `uploads/${banner_image.filename}`
           : null;
       }
 
       // image path
-      body.image = files ? `/uploads/${files.filename}` : null;
+      body.image = files ? `uploads/${files.filename}` : null;
 
       body.created_by = adminId;
       body.updated_by = adminId;
@@ -1520,10 +1520,10 @@ export default class UsersController extends BaseController {
 
       // if new image uploaded, set new image_url
       if (image) {
-        body.image_url = `/uploads/${image.filename}`;
+        body.image_url = `uploads/${image.filename}`;
       }
       if (banner_image) {
-        body.banner_image_url = `/uploads/${banner_image.filename}`;
+        body.banner_image_url = `uploads/${banner_image.filename}`;
       }
       // else body.image_url undefined → repo keeps old one
 
@@ -1739,7 +1739,7 @@ export default class UsersController extends BaseController {
       const image = files?.image?.[0];
       const banner_image = files?.banner_image?.[0];
 
-      body.image_url = image ? `/uploads/${image.filename}` : null;
+      body.image_url = image ? `uploads/${image.filename}` : null;
       body.banner_image_url = null;
 
       if (!body.title) {
@@ -1755,12 +1755,12 @@ export default class UsersController extends BaseController {
           });
         }
         body.banner_image_url = files
-          ? `/uploads/${banner_image.filename}`
+          ? `uploads/${banner_image.filename}`
           : null;
       }
 
       // image path
-      body.image = files ? `/uploads/${files.filename}` : null;
+      body.image = files ? `uploads/${files.filename}` : null;
 
       body.created_by = adminId;
       body.updated_by = adminId;
@@ -1804,10 +1804,10 @@ export default class UsersController extends BaseController {
 
       // if new image uploaded, set new image_url
       if (image) {
-        body.image_url = `/uploads/${image.filename}`;
+        body.image_url = `uploads/${image.filename}`;
       }
       if (banner_image) {
-        body.banner_image_url = `/uploads/${banner_image.filename}`;
+        body.banner_image_url = `uploads/${banner_image.filename}`;
       }
       // else body.image_url undefined → repo keeps old one
 
