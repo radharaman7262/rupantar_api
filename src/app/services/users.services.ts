@@ -810,7 +810,7 @@ export default class UsersService extends BaseService {
   }
 
   async getBlogs(query: any) {
-    return this.usersRepository.getBlogs({
+    const blogs = await this.usersRepository.getBlogs({
       category_id: query.category_id,
       status: query.status,
       search: query.search,
@@ -822,6 +822,31 @@ export default class UsersService extends BaseService {
       limit: query.limit,
       offset: query.offset,
     });
+
+    const imageURL = process.env.IMAGE_URL || "";
+
+    for (const blog of blogs) {
+      if (blog.image_url) {
+        blog.image_url = imageURL + blog.image_url;
+      }
+      if (blog.banner_image_url) {
+        blog.banner_image_url = imageURL + blog.banner_image_url;
+      }
+    }
+
+    return blogs;
+    // return this.usersRepository.getBlogs({
+    //   category_id: query.category_id,
+    //   status: query.status,
+    //   search: query.search,
+    //   created_by: query.created_by,
+    //   min_views: query.min_views,
+    //   max_views: query.max_views,
+    //   sort_by: query.sort_by,
+    //   order: query.order,
+    //   limit: query.limit,
+    //   offset: query.offset,
+    // });
   }
 
   //blog status update
@@ -862,7 +887,23 @@ export default class UsersService extends BaseService {
   }
 
   async getBlogById(id: number) {
-    return await this.usersRepository.getBlogById(id);
+    // return await this.usersRepository.getBlogById(id);
+
+    const blog = await this.usersRepository.getBlogById(id);
+
+    if (!blog) return null;
+
+    const imageURL = process.env.IMAGE_URL || "";
+
+    if (blog.image_url) {
+      blog.image_url = imageURL + blog.image_url;
+    }
+
+    if (blog.banner_image_url) {
+      blog.banner_image_url = imageURL + blog.banner_image_url;
+    }
+
+    return blog;
   }
 
   async getAllBlogs() {
@@ -878,17 +919,58 @@ export default class UsersService extends BaseService {
   }
 
   async getNews(query: any) {
-    return this.usersRepository.getNews({
+    // return this.usersRepository.getNews({
+    //   sort_by: query.sort_by,
+    //   order: query.order,
+    //   limit: query.limit,
+    //   offset: query.offset,
+    // });
+
+    const news = await this.usersRepository.getNews({
       sort_by: query.sort_by,
       order: query.order,
       limit: query.limit,
       offset: query.offset,
     });
+
+    const imageURL = process.env.IMAGE_URL || "";
+
+    for (const item of news) {
+      if (item.image_url) {
+        item.image_url = imageURL + item.image_url;
+      }
+
+      if (item.banner_image_url) {
+        item.banner_image_url = imageURL + item.banner_image_url;
+      }
+    }
+
+    return news;
   }
 
   async getNewsById(id: number) {
+    // try {
+    //   return await this.usersRepository.getNewsById(id);
+    // } catch (error) {
+    //   throw error;
+    // }
+
     try {
-      return await this.usersRepository.getNewsById(id);
+      const news = await this.usersRepository.getNewsById(id);
+
+      if (!news) return null;
+
+      const imageURL = process.env.IMAGE_URL || "";
+
+      if (news.image_url) {
+        news.image_url = imageURL + news.image_url;
+      }
+
+      if (news.banner_image_url) {
+        news.banner_image_url = imageURL + news.banner_image_url;
+      }
+
+      return news;
     } catch (error) {
       throw error;
     }
