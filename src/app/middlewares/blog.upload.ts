@@ -3,7 +3,7 @@ import multer from "multer";
 import fs from "fs";
 import path from "path";
 
-const blogDir = path.join(__dirname, "../uploads/blogs");
+const blogDir = path.join(__dirname, "../uploads");
 
 // Ensure directory exists
 if (!fs.existsSync(blogDir)) {
