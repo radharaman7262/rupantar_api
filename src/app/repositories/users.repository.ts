@@ -1267,6 +1267,23 @@ export default class UserRepository extends CommonRepository<UsersModel> {
     return result.affectedRows > 0;
   }
 
+  async findAllCategoryType() {
+    const conn = await this.db.connectMysql();
+    const [rows]: any = await conn.execute(`
+      SELECT * FROM category_type_master WHERE status = 1 ORDER BY id DESC
+    `);
+    return rows;
+  }
+
+  async findCategoryTypeById(id: number) {
+    const conn = await this.db.connectMysql();
+    const [rows]: any = await conn.execute(
+      `SELECT * FROM category_type_master WHERE id = ?`,
+      [id]
+    );
+    return rows[0];
+  }
+
   async getBlogs(filters: any) {
     let sql = `
       SELECT 
@@ -1274,6 +1291,7 @@ export default class UserRepository extends CommonRepository<UsersModel> {
        b.*
       FROM blog_master b
       INNER JOIN category_master c ON b.category_Id = c.id
+      INNER JOIN category_type_master ct ON b.category_type_id = ct.id
       WHERE 1=1
     `;
 
@@ -1286,6 +1304,11 @@ export default class UserRepository extends CommonRepository<UsersModel> {
     if (filters.category_id) {
       sql += ` AND b.category_Id = ?`;
       params.push(filters.category_id);
+    }
+
+    if (filters.category_type_id) {
+      sql += ` AND b.category_type_id = ?`;
+      params.push(filters.category_type_id);
     }
 
     if (filters.status !== undefined) {
@@ -1312,6 +1335,7 @@ export default class UserRepository extends CommonRepository<UsersModel> {
       sql += ` AND b.view_count <= ?`;
       params.push(filters.max_views);
     }
+    console.log(sql);
 
     // ---------------------------------
     // SORTING SUPPORT

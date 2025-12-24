@@ -27,6 +27,7 @@ import { uploadBlog } from "../middlewares/blog.upload";
 
 import fs from "fs";
 import path from "path";
+import { uploadNews } from "../middlewares/news.upload";
 
 function toSlug(text: string): string {
   return text
@@ -1413,6 +1414,30 @@ export default class UsersController extends BaseController {
     }
   }
 
+  @route("/category-type")
+  @GET()
+  async getCategoryTypes(req: Request, res: Response) {
+    try {
+      const data = await this.usersService.getAllCategoryTypes();
+      res.status(200).json({ isSuccess: true, data });
+    } catch (error: any) {
+      res.status(400).json({ isSuccess: false, message: error.message });
+    }
+  }
+
+  @route("/category-type/:id")
+  @GET()
+  async getCategoryTypesById(req: Request, res: Response) {
+    try {
+      const category = await this.usersService.getCategoryTypesById(
+        Number(req.params.id)
+      );
+      res.status(200).json({ isSuccess: true, data: category });
+    } catch (error: any) {
+      res.status(404).json({ isSuccess: false, message: error.message });
+    }
+  }
+
   @route("/blogs")
   @GET()
   async getBlogs(req: Request, res: Response) {
@@ -1454,7 +1479,7 @@ export default class UsersController extends BaseController {
       const image = files?.image?.[0];
       const banner_image = files?.banner_image?.[0];
 
-      body.image_url = image ? `uploads/${image.filename}` : null;
+      body.image_url = image ? `uploads/blogs/${image.filename}` : null;
       body.banner_image_url = null;
 
       if (!body.title) {
@@ -1470,7 +1495,7 @@ export default class UsersController extends BaseController {
           });
         }
         body.banner_image_url = files
-          ? `uploads/${banner_image.filename}`
+          ? `uploads/blogs/${banner_image.filename}`
           : null;
       }
 
@@ -1520,10 +1545,10 @@ export default class UsersController extends BaseController {
 
       // if new image uploaded, set new image_url
       if (image) {
-        body.image_url = `uploads/${image.filename}`;
+        body.image_url = `uploads/blogs/${image.filename}`;
       }
       if (banner_image) {
-        body.banner_image_url = `uploads/${banner_image.filename}`;
+        body.banner_image_url = `uploads/blogs/${banner_image.filename}`;
       }
       // else body.image_url undefined → repo keeps old one
 
@@ -1723,7 +1748,7 @@ export default class UsersController extends BaseController {
   @before([
     verifyAuthorization,
     new VerifyTokenMiddleware().verifyToken,
-    uploadBlog.fields([
+    uploadNews.fields([
       { name: "image", maxCount: 1 },
       { name: "banner_image", maxCount: 1 },
     ]),
@@ -1739,7 +1764,7 @@ export default class UsersController extends BaseController {
       const image = files?.image?.[0];
       const banner_image = files?.banner_image?.[0];
 
-      body.image_url = image ? `uploads/${image.filename}` : null;
+      body.image_url = image ? `uploads/news/${image.filename}` : null;
       body.banner_image_url = null;
 
       if (!body.title) {
@@ -1755,12 +1780,12 @@ export default class UsersController extends BaseController {
           });
         }
         body.banner_image_url = files
-          ? `uploads/${banner_image.filename}`
+          ? `uploads/news/${banner_image.filename}`
           : null;
       }
 
       // image path
-      body.image = files ? `uploads/${files.filename}` : null;
+      body.image = files ? `uploads/news/${files.filename}` : null;
 
       body.created_by = adminId;
       body.updated_by = adminId;
@@ -1785,7 +1810,7 @@ export default class UsersController extends BaseController {
   @before([
     verifyAuthorization,
     new VerifyTokenMiddleware().verifyToken,
-    uploadBlog.fields([
+    uploadNews.fields([
       { name: "image", maxCount: 1 },
       { name: "banner_image", maxCount: 1 },
     ]),
@@ -1804,10 +1829,10 @@ export default class UsersController extends BaseController {
 
       // if new image uploaded, set new image_url
       if (image) {
-        body.image_url = `uploads/${image.filename}`;
+        body.image_url = `uploads/news/${image.filename}`;
       }
       if (banner_image) {
-        body.banner_image_url = `uploads/${banner_image.filename}`;
+        body.banner_image_url = `uploads/news/${banner_image.filename}`;
       }
       // else body.image_url undefined → repo keeps old one
 

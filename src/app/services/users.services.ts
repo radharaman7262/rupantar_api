@@ -809,9 +809,18 @@ export default class UsersService extends BaseService {
     return this.usersRepository.softDeleteCategory(id, adminId);
   }
 
+  getAllCategoryTypes() {
+    return this.usersRepository.findAllCategoryType();
+  }
+
+  getCategoryTypesById(id: number) {
+    return this.usersRepository.findCategoryTypeById(id);
+  }
+
   async getBlogs(query: any) {
     const blogs = await this.usersRepository.getBlogs({
       category_id: query.category_id,
+      category_type_id: query.category_type_id,
       status: query.status,
       search: query.search,
       created_by: query.created_by,
