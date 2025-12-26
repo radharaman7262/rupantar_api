@@ -173,6 +173,7 @@ export default class UsersService extends BaseService {
     const admin = await this.usersRepository.postLoggedIn(username, password);
 
     const rows = admin[0];
+    // console.log(rows, "rows");
     if (!rows || rows.length === 0) {
       throw new Error("User not found");
     }
@@ -187,8 +188,11 @@ export default class UsersService extends BaseService {
 
     const tokenPayload = {
       id: rows[0].id || "1",
-      username: rows[0].username,
+      roleId: rows[0].roleId,
+      username: rows[0].fullName,
     };
+
+    console.log(tokenPayload, "tokenPayload");
 
     const { accessToken } = await this.JWTHelper.generateToken(tokenPayload);
 
@@ -841,6 +845,9 @@ export default class UsersService extends BaseService {
       if (blog.banner_image_url) {
         blog.banner_image_url = imageURL + blog.banner_image_url;
       }
+      if (blog.category_type_id === 2 && blog.pdf_url) {
+        blog.pdf_url = imageURL + blog.pdf_url;
+      }
     }
 
     return blogs;
@@ -985,17 +992,25 @@ export default class UsersService extends BaseService {
     }
   }
 
-  async blogsStatusUpdate(id: number, status: number) {
+  async blogsStatusUpdate(id: number, status: number, updated_by: number) {
     try {
-      return await this.usersRepository.blogsStatusUpdate(id, status);
+      return await this.usersRepository.blogsStatusUpdate(
+        id,
+        status,
+        updated_by
+      );
     } catch (error) {
       throw error;
     }
   }
 
-  async newsStatusUpdate(id: number, status: number) {
+  async newsStatusUpdate(id: number, status: number, updated_by: number) {
     try {
-      return await this.usersRepository.newsStatusUpdate(id, status);
+      return await this.usersRepository.newsStatusUpdate(
+        id,
+        status,
+        updated_by
+      );
     } catch (error) {
       throw error;
     }

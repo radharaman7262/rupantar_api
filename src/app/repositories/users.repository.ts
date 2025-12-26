@@ -231,7 +231,7 @@ export default class UserRepository extends CommonRepository<UsersModel> {
   async postLoggedIn(fullName: string, password: string): Promise<any> {
     try {
       // console.log(fullName,password)
-      const loginDetails = `SELECT fullName,password FROM usermaster WHERE fullName = ? `;
+      const loginDetails = `SELECT id,fullName,password,roleId FROM usermaster WHERE fullName = ? `;
       return this.db.connectMysql().then(async (connection) => {
         return connection
           .execute(loginDetails, [fullName])
@@ -1288,6 +1288,7 @@ export default class UserRepository extends CommonRepository<UsersModel> {
     let sql = `
       SELECT 
         c.name AS category_name,
+        ct.name AS category_type_name,
        b.*
       FROM blog_master b
       INNER JOIN category_master c ON b.category_Id = c.id
@@ -1396,8 +1397,8 @@ export default class UserRepository extends CommonRepository<UsersModel> {
   async createBlog(data: any) {
     const sql = `
     INSERT INTO blog_master 
-    (category_Id, title, description, slug, view_count, image_url, banner_image_url, status, created_by, updated_by, meta_title, keywords, meta_desription)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    (category_Id, title, description, slug, view_count, image_url, banner_image_url, status, created_by, updated_by, meta_title, keywords, meta_desription,category_type_id, pdf_url, video_url)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `;
 
     const values = [
@@ -1410,10 +1411,13 @@ export default class UserRepository extends CommonRepository<UsersModel> {
       data.banner_image_url ?? null,
       data.status || 1,
       data.created_by,
-      data.updated_by,
+      data.updated_by ?? null,
       data.meta_title,
       data.keywords,
       data.meta_desription,
+      data.category_type_id ?? null,
+      data.pdf_url ?? null,
+      data.video_url ?? null,
     ];
 
     const conn = await this.db.connectMysql();
@@ -1433,15 +1437,19 @@ export default class UserRepository extends CommonRepository<UsersModel> {
 
     // 1️⃣ Fetch existing row to know old image
     const [oldRows]: any = await conn.execute(
-      "SELECT image_url FROM blog_master WHERE id = ?",
+      "SELECT image_url, pdf_url FROM blog_master WHERE id = ?",
       [id]
     );
 
     const oldImage = oldRows[0]?.image_url || null;
+    const oldPdf = oldRows[0]?.pdf_url || null;
 
     // 2️⃣ If no new image passed, keep old image
     if (!data.image_url) {
       data.image_url = oldImage;
+    }
+    if (!data.pdf_url) {
+      data.pdf_url = oldPdf;
     }
 
     // 3️⃣ If new image uploaded & path changed → delete old file
@@ -1468,7 +1476,9 @@ export default class UserRepository extends CommonRepository<UsersModel> {
         updated_by = ?, 
         meta_title = ?, 
         keywords = ?, 
-        meta_desription = ?
+        meta_desription = ?,
+        video_url = ?,
+        pdf_url = ?
     WHERE id = ?
   `;
 
@@ -1484,6 +1494,8 @@ export default class UserRepository extends CommonRepository<UsersModel> {
       data.meta_title,
       data.keywords,
       data.meta_desription,
+      data.video_url ?? null,
+      data.pdf_url ?? null,
       id,
     ];
 
@@ -1626,7 +1638,11 @@ export default class UserRepository extends CommonRepository<UsersModel> {
     }
   }
 
-  async blogsStatusUpdate(id: number, status: number): Promise<any> {
+  async blogsStatusUpdate(
+    id: number,
+    status: number,
+    updated_by: number
+  ): Promise<any> {
     try {
       let query = "";
       let values: any[] = [];
@@ -1642,8 +1658,8 @@ export default class UserRepository extends CommonRepository<UsersModel> {
         }
       }
 
-      query = `UPDATE blog_master SET status = ? WHERE id = ?`;
-      values = [status, id];
+      query = `UPDATE blog_master SET status = ?, updated_by = ? WHERE id = ?`;
+      values = [status, updated_by, id];
 
       return this.db.connectMysql().then(async (connection) => {
         const [result] = await connection.execute(query, values);
@@ -1654,7 +1670,11 @@ export default class UserRepository extends CommonRepository<UsersModel> {
     }
   }
 
-  async newsStatusUpdate(id: number, status: number): Promise<any> {
+  async newsStatusUpdate(
+    id: number,
+    status: number,
+    updated_by: number
+  ): Promise<any> {
     try {
       let query = "";
       let values: any[] = [];
@@ -1670,8 +1690,8 @@ export default class UserRepository extends CommonRepository<UsersModel> {
         }
       }
 
-      query = `UPDATE news_master SET status = ? WHERE id = ?`;
-      values = [status, id];
+      query = `UPDATE news_master SET status = ?, updated_by = ? WHERE id = ?`;
+      values = [status, updated_by, id];
 
       return this.db.connectMysql().then(async (connection) => {
         const [result] = await connection.execute(query, values);
