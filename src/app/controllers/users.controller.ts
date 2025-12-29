@@ -1466,22 +1466,42 @@ export default class UsersController extends BaseController {
     uploadBlog.fields([
       { name: "image", maxCount: 1 },
       { name: "banner_image", maxCount: 1 },
+      { name: "pdf", maxCount: 1 },
     ]),
   ])
   @POST()
   async createBlog(req: Request, res: Response) {
     try {
-      const adminId = 1; // or from token
+      // const adminId = 1; // or from token
+
+      const user = (req as any).user;
+      const adminId = user.roleId;
 
       const body: any = req.body;
       const files = (req as any).files;
 
       const image = files?.image?.[0];
       const banner_image = files?.banner_image?.[0];
+      const pdf = files?.pdf?.[0];
 
       body.image_url = image ? `uploads/blogs/${image.filename}` : null;
       body.banner_image_url = null;
 
+      if (!body.title) {
+        return res
+          .status(400)
+          .json({ isSuccess: false, message: "Title is required" });
+      }
+      if (!body.category_Id) {
+        return res
+          .status(400)
+          .json({ isSuccess: false, message: "Category is required" });
+      }
+      if (!body.category_type_id) {
+        return res
+          .status(400)
+          .json({ isSuccess: false, message: "Type is required" });
+      }
       if (!body.title) {
         return res
           .status(400)
@@ -1504,6 +1524,29 @@ export default class UsersController extends BaseController {
 
       body.created_by = adminId;
       body.updated_by = adminId;
+
+      const categoryTypeId = Number(body.category_type_id);
+
+      // Research (PDF)
+      if (categoryTypeId === 2) {
+        if (!pdf) {
+          return res.status(400).json({
+            isSuccess: false,
+            message: "PDF file is required for research category",
+          });
+        }
+        body.pdf_url = `uploads/blogs/${pdf.filename}`;
+      }
+
+      // Case Study (Video)
+      if (categoryTypeId === 3) {
+        if (!body.video_url) {
+          return res.status(400).json({
+            isSuccess: false,
+            message: "Video URL is required for video category",
+          });
+        }
+      }
 
       const result = await this.usersService.createBlog(body);
 
@@ -1529,19 +1572,23 @@ export default class UsersController extends BaseController {
     uploadBlog.fields([
       { name: "image", maxCount: 1 },
       { name: "banner_image", maxCount: 1 },
+      { name: "pdf", maxCount: 1 },
     ]),
   ])
   @PUT()
   async updateBlog(req: Request, res: Response) {
     try {
       const id = Number(req.params.id);
-      const adminId = 1; // from token
+      // const adminId = 1; // from token
+      const user = (req as any).user;
+      const adminId = user.roleId;
 
       const body: any = req.body;
       const files = (req as any).files;
 
       const image = files?.image?.[0];
       const banner_image = files?.banner_image?.[0];
+      const pdf = files?.pdf?.[0];
 
       // if new image uploaded, set new image_url
       if (image) {
@@ -1561,6 +1608,26 @@ export default class UsersController extends BaseController {
           isSuccess: false,
           message: "Image for banner is required",
         });
+      }
+
+      const categoryTypeId = Number(body.category_type_id);
+
+      // RESEARCH (PDF)
+      if (categoryTypeId === 2) {
+        if (pdf) {
+          body.pdf_url = `uploads/blogs/${pdf.filename}`;
+        }
+        // if no new pdf uploaded, repo keeps old one
+      }
+
+      // CASE STUDY (VIDEO)
+      if (categoryTypeId === 3) {
+        if (!body.video_url) {
+          return res.status(400).json({
+            isSuccess: false,
+            message: "Video URL is required for video type",
+          });
+        }
       }
 
       body.updated_by = adminId;
@@ -1702,9 +1769,16 @@ export default class UsersController extends BaseController {
     try {
       const id = Number(req.params.id);
 
+      const user = (req as any).user;
+      const updated_by = user.roleId;
+
       const status = Number(req.params.status);
 
-      const result = await this.usersService.blogsStatusUpdate(id, status);
+      const result = await this.usersService.blogsStatusUpdate(
+        id,
+        status,
+        updated_by
+      );
 
       return res.json({
         isSuccess: true,
@@ -1726,9 +1800,16 @@ export default class UsersController extends BaseController {
     try {
       const id = Number(req.params.id);
 
+      const user = (req as any).user;
+      const updated_by = user.roleId;
+
       const status = Number(req.params.status);
 
-      const result = await this.usersService.newsStatusUpdate(id, status);
+      const result = await this.usersService.newsStatusUpdate(
+        id,
+        status,
+        updated_by
+      );
 
       return res.json({
         isSuccess: true,
@@ -1756,7 +1837,9 @@ export default class UsersController extends BaseController {
   @POST()
   async createNews(req: Request, res: Response) {
     try {
-      const adminId = 1; // or from token
+      // const adminId = 1; // or from token
+      const user = (req as any).user;
+      const adminId = user.roleId;
 
       const body: any = req.body;
       const files = (req as any).files;
@@ -1819,7 +1902,12 @@ export default class UsersController extends BaseController {
   async updateNews(req: Request, res: Response) {
     try {
       const id = Number(req.params.id);
-      const adminId = 1;
+      // const adminId = 1;
+
+      const user = (req as any).user;
+
+      const adminId = user.roleId;
+      // const userId = user.id;
 
       const body: any = req.body;
       const files = (req as any).files;
