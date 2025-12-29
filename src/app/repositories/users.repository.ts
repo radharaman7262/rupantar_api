@@ -1478,7 +1478,8 @@ export default class UserRepository extends CommonRepository<UsersModel> {
         keywords = ?, 
         meta_desription = ?,
         video_url = ?,
-        pdf_url = ?
+        pdf_url = ?,
+        category_type_id = ?
     WHERE id = ?
   `;
 
@@ -1496,6 +1497,7 @@ export default class UserRepository extends CommonRepository<UsersModel> {
       data.meta_desription,
       data.video_url ?? null,
       data.pdf_url ?? null,
+      data.category_type_id,
       id,
     ];
 
