@@ -1650,15 +1650,15 @@ export default class UserRepository extends CommonRepository<UsersModel> {
       let values: any[] = [];
       const conn = await this.db.connectMysql();
 
-      if (status === 3) {
-        const [rows]: any = await conn.execute(
-          "SELECT COUNT(*) AS count FROM blog_master WHERE status = 3"
-        );
+      // if (status === 3) {
+      //   const [rows]: any = await conn.execute(
+      //     "SELECT COUNT(*) AS count FROM blog_master WHERE status = 3"
+      //   );
 
-        if (rows[0].count >= 3) {
-          throw new Error("Only 3 blog items can have active status");
-        }
-      }
+      //   if (rows[0].count >= 3) {
+      //     throw new Error("Only 3 blog items can have active status");
+      //   }
+      // }
 
       query = `UPDATE blog_master SET status = ?, updated_by = ? WHERE id = ?`;
       values = [status, updated_by, id];
@@ -1682,15 +1682,15 @@ export default class UserRepository extends CommonRepository<UsersModel> {
       let values: any[] = [];
       const conn = await this.db.connectMysql();
 
-      if (status === 3) {
-        const [rows]: any = await conn.execute(
-          "SELECT COUNT(*) AS count FROM news_master WHERE status = 3"
-        );
+      // if (status === 3) {
+      //   const [rows]: any = await conn.execute(
+      //     "SELECT COUNT(*) AS count FROM news_master WHERE status = 3"
+      //   );
 
-        if (rows[0].count >= 3) {
-          throw new Error("Only 3 news items can have active status");
-        }
-      }
+      //   if (rows[0].count >= 3) {
+      //     throw new Error("Only 3 news items can have active status");
+      //   }
+      // }
 
       query = `UPDATE news_master SET status = ?, updated_by = ? WHERE id = ?`;
       values = [status, updated_by, id];
