@@ -1399,8 +1399,8 @@ export default class UserRepository extends CommonRepository<UsersModel> {
   async createBlog(data: any) {
     const sql = `
     INSERT INTO blog_master 
-    (category_Id, title, description, slug, view_count, image_url, banner_image_url, status, created_by, updated_by, meta_title, keywords, meta_desription,category_type_id, pdf_url, video_url)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    (category_Id, title, description, slug, view_count, image_url, banner_image_url, status, created_by, updated_by, meta_title, keywords, meta_desription,category_type_id, pdf_url, video_url, alt_img, alt_banner_img)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `;
 
     const values = [
@@ -1420,6 +1420,8 @@ export default class UserRepository extends CommonRepository<UsersModel> {
       data.category_type_id ?? null,
       data.pdf_url ?? null,
       data.video_url ?? null,
+      data.alt_img,
+      data.alt_banner_img,
     ];
 
     const conn = await this.db.connectMysql();
@@ -1478,6 +1480,10 @@ export default class UserRepository extends CommonRepository<UsersModel> {
       throw new Error("Image for banner is required");
     }
 
+    if (Number(data.status) !== 3) {
+      data.banner_image_url = null;
+    }
+
     const sql = `
     UPDATE blog_master 
     SET category_Id = ?, 
@@ -1493,7 +1499,9 @@ export default class UserRepository extends CommonRepository<UsersModel> {
         meta_desription = ?,
         video_url = ?,
         pdf_url = ?,
-        category_type_id = ?
+        category_type_id = ?,
+        alt_img = ?,
+        alt_banner_img = ?
     WHERE id = ?
   `;
 
@@ -1512,6 +1520,8 @@ export default class UserRepository extends CommonRepository<UsersModel> {
       data.video_url ?? null,
       data.pdf_url ?? null,
       data.category_type_id,
+      data.alt_img,
+      data.alt_banner_img,
       id,
     ];
 
@@ -1722,8 +1732,8 @@ export default class UserRepository extends CommonRepository<UsersModel> {
   async createNews(data: any) {
     const sql = `
     INSERT INTO news_master 
-    (title, description, slug, image_url, banner_image_url, status, created_by, updated_by, meta_title, keywords, meta_desription, quotes_words,author_name)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    (title, description, slug, image_url, banner_image_url, status, created_by, updated_by, meta_title, keywords, meta_desription, quotes_words,author_name,alt_img,alt_banner_img)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `;
 
     const values = [
@@ -1741,6 +1751,8 @@ export default class UserRepository extends CommonRepository<UsersModel> {
       ,
       data.quotes_words,
       data.author_name,
+      data.alt_img,
+      data.alt_banner_img,
     ];
 
     const conn = await this.db.connectMysql();
@@ -1800,6 +1812,10 @@ export default class UserRepository extends CommonRepository<UsersModel> {
       throw new Error("Image for banner is required");
     }
 
+    if (Number(data.status) !== 3) {
+      data.banner_image_url = null;
+    }
+
     const sql = `
     UPDATE news_master 
     SET 
@@ -1814,7 +1830,9 @@ export default class UserRepository extends CommonRepository<UsersModel> {
         keywords = ?, 
         meta_desription = ?,
         quotes_words = ?,
-        author_name = ?
+        author_name = ?,
+        alt_img = ?,
+        alt_banner_img = ?
     WHERE id = ?
   `;
 
@@ -1831,6 +1849,8 @@ export default class UserRepository extends CommonRepository<UsersModel> {
       data.meta_desription,
       data.quotes_words,
       data.author_name,
+      data.alt_img,
+      data.alt_banner_img,
       id,
     ];
 
