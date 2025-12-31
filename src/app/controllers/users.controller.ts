@@ -1599,16 +1599,16 @@ export default class UsersController extends BaseController {
       }
       // else body.image_url undefined → repo keeps old one
 
-      if (
-        Number(body.status) === 3 &&
-        !banner_image &&
-        !body.banner_image_url
-      ) {
-        return res.status(400).json({
-          isSuccess: false,
-          message: "Image for banner is required",
-        });
-      }
+      // if (
+      //   Number(body.status) === 3 &&
+      //   !banner_image &&
+      //   !body.banner_image_url
+      // ) {
+      //   return res.status(400).json({
+      //     isSuccess: false,
+      //     message: "Image for banner is required",
+      //   });
+      // }
 
       const categoryTypeId = Number(body.category_type_id);
 
@@ -1931,16 +1931,16 @@ export default class UsersController extends BaseController {
         });
       }
 
-      if (
-        Number(body.status) === 3 &&
-        !banner_image &&
-        !body.banner_image_url
-      ) {
-        return res.status(400).json({
-          isSuccess: false,
-          message: "Image for banner is required",
-        });
-      }
+      // if (
+      //   Number(body.status) === 3 &&
+      //   !banner_image &&
+      //   !body.banner_image_url
+      // ) {
+      //   return res.status(400).json({
+      //     isSuccess: false,
+      //     message: "Image for banner is required",
+      //   });
+      // }
 
       body.updated_by = adminId;
 

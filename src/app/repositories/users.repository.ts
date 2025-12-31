@@ -8,6 +8,8 @@ import { ziiei_blogs_casestudy } from "../services/enum";
 import "dotenv/config";
 import fs from "fs";
 import path from "path";
+import { error } from "console";
+import { NOTFOUND } from "dns";
 export default class UserRepository extends CommonRepository<UsersModel> {
   public db: any;
   constructor(database) {
@@ -1437,16 +1439,20 @@ export default class UserRepository extends CommonRepository<UsersModel> {
 
     // 1️⃣ Fetch existing row to know old image
     const [oldRows]: any = await conn.execute(
-      "SELECT image_url, pdf_url FROM blog_master WHERE id = ?",
+      "SELECT image_url, banner_image_url, pdf_url FROM blog_master WHERE id = ?",
       [id]
     );
 
     const oldImage = oldRows[0]?.image_url || null;
+    const oldBannerImage = oldRows[0]?.banner_image_url || null;
     const oldPdf = oldRows[0]?.pdf_url || null;
 
     // 2️⃣ If no new image passed, keep old image
     if (!data.image_url) {
       data.image_url = oldImage;
+    }
+    if (!data.banner_image_url) {
+      data.banner_image_url = oldBannerImage;
     }
     if (!data.pdf_url) {
       data.pdf_url = oldPdf;
@@ -1462,6 +1468,14 @@ export default class UserRepository extends CommonRepository<UsersModel> {
       } catch (err) {
         console.error("Error deleting old blog image:", err);
       }
+    }
+
+    if (
+      Number(data.status) === 3 &&
+      oldBannerImage === null &&
+      !data.banner_image_url
+    ) {
+      throw new Error("Image for banner is required");
     }
 
     const sql = `
@@ -1776,6 +1790,14 @@ export default class UserRepository extends CommonRepository<UsersModel> {
       } catch (err) {
         console.error("Error deleting old news image:", err);
       }
+    }
+
+    if (
+      Number(data.status) === 3 &&
+      oldBannerImage === null &&
+      !data.banner_image_url
+    ) {
+      throw new Error("Image for banner is required");
     }
 
     const sql = `
