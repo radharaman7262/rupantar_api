@@ -1539,14 +1539,14 @@ export default class UsersController extends BaseController {
       }
 
       // Case Study (Video)
-      if (categoryTypeId === 3) {
-        if (!body.video_url) {
-          return res.status(400).json({
-            isSuccess: false,
-            message: "Video URL is required for video category",
-          });
-        }
-      }
+      // if (categoryTypeId === 3) {
+      //   if (!body.video_url) {
+      //     return res.status(400).json({
+      //       isSuccess: false,
+      //       message: "Video URL is required for video category",
+      //     });
+      //   }
+      // }
 
       const result = await this.usersService.createBlog(body);
 
@@ -1621,14 +1621,14 @@ export default class UsersController extends BaseController {
       }
 
       // CASE STUDY (VIDEO)
-      if (categoryTypeId === 3) {
-        if (!body.video_url) {
-          return res.status(400).json({
-            isSuccess: false,
-            message: "Video URL is required for video type",
-          });
-        }
-      }
+      // if (categoryTypeId === 3) {
+      //   if (!body.video_url) {
+      //     return res.status(400).json({
+      //       isSuccess: false,
+      //       message: "Video URL is required for video type",
+      //     });
+      //   }
+      // }
 
       body.updated_by = adminId;
 
