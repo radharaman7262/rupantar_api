@@ -19,10 +19,14 @@ export default class VerifyTokenMiddleware {
         if (!data.error) {
           const user: {
             id: number;
+            roleId: number;
+            username: string;
             name: string;
             email: string;
           } = {
             id: data.userData.id,
+            roleId: data.userData.roleId,
+            username: data.userData.username,
             name: data.userData.name,
             email: data.userData.email,
           };

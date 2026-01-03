@@ -1,9 +1,11 @@
+/** @format */
+
 import BaseService from "./base.service";
 import JWTHelper from "../helpers/jwt.helper";
 import bcrypt from "bcrypt";
 import { error } from "console";
 import nodemailer from "nodemailer";
-import 'dotenv/config';
+import "dotenv/config";
 import { page } from "./enum";
 
 export default class UsersService extends BaseService {
@@ -25,7 +27,8 @@ export default class UsersService extends BaseService {
         if (item.imageUrl == 0) item.imageUrl = null;
         else item.imageUrl = imageURL + item.imageUrl;
 
-        if (page === "impact" && type === "downloads") item.videoUrl = imageURL + item.videoUrl;
+        if (page === "impact" && type === "downloads")
+          item.videoUrl = imageURL + item.videoUrl;
       }
       return a;
     } catch {
@@ -33,14 +36,14 @@ export default class UsersService extends BaseService {
     }
   }
   async getReachAsync(type: string, page: string) {
-    const a = await this.usersRepository.getReachContent(type,page);
+    const a = await this.usersRepository.getReachContent(type, page);
 
     return a;
   }
 
   async getImpactAsync(type: string, page: string) {
-     try {
-      const a = await this.usersRepository.getImpactContent(type,page);
+    try {
+      const a = await this.usersRepository.getImpactContent(type, page);
 
       const imageURL = process.env.IMAGE_URL || "";
 
@@ -66,7 +69,7 @@ export default class UsersService extends BaseService {
   }
 
   async postSubmitResumeAsync(data: any) {
-    const {first_name, last_name, email, cv_url, phone, consent} = data;
+    const { first_name, last_name, email, cv_url, phone, consent } = data;
     if (!first_name || !last_name || !email || !cv_url || !consent) {
       throw new Error("Missing required fields.");
     }
@@ -86,8 +89,8 @@ export default class UsersService extends BaseService {
       service: "gmail",
       auth: {
         user: process.env.EMAIL_USER,
-        pass: process.env.EMAIL_PASSWORD
-      }
+        pass: process.env.EMAIL_PASSWORD,
+      },
     });
     const mailOptions = {
       from: process.env.EMAIL_USER,
@@ -170,6 +173,7 @@ export default class UsersService extends BaseService {
     const admin = await this.usersRepository.postLoggedIn(username, password);
 
     const rows = admin[0];
+    // console.log(rows, "rows");
     if (!rows || rows.length === 0) {
       throw new Error("User not found");
     }
@@ -184,8 +188,11 @@ export default class UsersService extends BaseService {
 
     const tokenPayload = {
       id: rows[0].id || "1",
-      username: rows[0].username,
+      roleId: rows[0].roleId,
+      username: rows[0].fullName,
     };
+
+    console.log(tokenPayload, "tokenPayload");
 
     const { accessToken } = await this.JWTHelper.generateToken(tokenPayload);
 
@@ -206,7 +213,7 @@ export default class UsersService extends BaseService {
       videoUrl,
       stats,
       imageUrl,
-      adminId
+      adminId,
     } = data;
     if (!type || !page) {
       throw new Error("Missing required fields: type and page are mandatory.");
@@ -256,7 +263,7 @@ export default class UsersService extends BaseService {
   async getAdminContentAsync() {
     try {
       const a = await this.usersRepository.getAdminContent();
-
+      return a;
       const imageURL = process.env.IMAGE_URL || "";
 
       for (const item of a) {
@@ -268,10 +275,153 @@ export default class UsersService extends BaseService {
     }
   }
 
+  // Get content by type and id
+  async getAdminContentByPageAsyncbk(id: string) {
+    try {
+      const contentData = await this.usersRepository.getAdminContentByPage(id);
+
+      if (!contentData || contentData.length === 0) {
+        throw new Error("No content found for this page.");
+      }
+
+      const imageURL = process.env.IMAGE_URL || "";
+
+      // Step 1: Append full image URLs
+      const formattedData = contentData.map((item: any) => ({
+        ...item,
+        imageUrl: item.imageUrl ? imageURL + item.imageUrl : null,
+      }));
+
+      // Step 2: Group by page_id → section_id
+      const pageMap: Record<string, any> = {};
+
+      for (const item of formattedData) {
+        const pageId = item.page_id;
+        const sectionId = item.section_id;
+
+        if (!pageMap[pageId]) {
+          pageMap[pageId] = {
+            page_id: pageId,
+            page_name: item.page_name,
+            page_slug: item.page_slug,
+            sections: {},
+          };
+        }
+
+        if (!pageMap[pageId].sections[sectionId]) {
+          pageMap[pageId].sections[sectionId] = {
+            section_id: sectionId,
+            section_name: item.section_name,
+            items: [],
+          };
+        }
+
+        // Remove redundant fields before pushing
+        const {
+          section_id,
+          section_name,
+          page_id,
+          page_name,
+          page_slug,
+          ...cleanItem
+        } = item;
+        pageMap[pageId].sections[sectionId].items.push(cleanItem);
+      }
+
+      // Step 3: Convert grouped object to array format
+      const groupedPages = Object.values(pageMap).map((page: any) => ({
+        page_id: page.page_id,
+        page_name: page.page_name,
+        page_slug: page.page_slug,
+        sections: Object.values(page.sections),
+      }));
+
+      return groupedPages;
+    } catch (error) {
+      console.error("Error in getAdminContentByPageAsync (service):", error);
+      throw error;
+    }
+  }
+
   async deleteContentAsync(type: string, id: string, status: string) {
     try {
       return await this.usersRepository.deleteAdminContent(type, id, status);
     } catch {
+      throw error;
+    }
+  }
+
+  async getAdminContentByPageAsync(id: string) {
+    try {
+      // Fetch combined content + stats from the UNION query
+      const combinedData = await this.usersRepository.getStatsDataByPageId(id);
+
+      if (!combinedData || combinedData.length === 0) {
+        throw new Error("No content or stats found for this page.");
+      }
+
+      const imageURL = process.env.IMAGE_URL || "";
+
+      // Step 1: Append full image URLs
+      const formattedData = combinedData.map((item: any) => ({
+        ...item,
+        imageUrl: item.imageUrl ? imageURL + item.imageUrl : null,
+      }));
+
+      // Step 2: Group by page_id → section_id
+      const pageMap: Record<string, any> = {};
+
+      for (const item of formattedData) {
+        const pageId = item.page_id;
+        const sectionId = item.section_id;
+
+        if (!pageMap[pageId]) {
+          pageMap[pageId] = {
+            page_id: pageId,
+            page_name: item.page_name,
+            page_slug: item.page_slug,
+            sections: {},
+          };
+        }
+
+        if (!pageMap[pageId].sections[sectionId]) {
+          pageMap[pageId].sections[sectionId] = {
+            section_id: sectionId,
+            section_name: item.section_name,
+            items: [],
+          };
+        }
+
+        // Mark the data source
+        const source = item.videoUrl === "" ? "stats_master" : "content_master";
+
+        // Remove redundant grouping fields
+        const {
+          section_id,
+          section_name,
+          page_id,
+          page_name,
+          page_slug,
+          ...cleanItem
+        } = item;
+
+        pageMap[pageId].sections[sectionId].items.push({
+          ...cleanItem,
+          source,
+        });
+      }
+
+      // Step 3: Convert grouped object into an array
+      const groupedPages = Object.values(pageMap).map((page: any) => ({
+        page_id: page.page_id,
+        page_name: page.page_name,
+        page_slug: page.page_slug,
+        sections: Object.values(page.sections),
+      }));
+
+      return groupedPages;
+    } catch (error) {
+      console.error("Error in getAdminContentByPageAsync (service):", error);
       throw error;
     }
   }
@@ -297,6 +447,23 @@ export default class UsersService extends BaseService {
     }
   }
 
+  async editContentWithoutImageAsync(
+    data: any,
+    type: string,
+    id: string,
+    adminId: number
+  ) {
+    try {
+      return await this.usersRepository.editContentWithoutImage(
+        data,
+        type,
+        id,
+        adminId
+      );
+    } catch (error) {
+      throw error;
+    }
+  }
   async editContentAsync(data: any, type: string, id: string, adminId: number) {
     try {
       return await this.usersRepository.editContent(data, type, id, adminId);
@@ -306,11 +473,11 @@ export default class UsersService extends BaseService {
   }
 
   async postAddPageAsync(data: any, adminId: number) {
-    return await this.usersRepository.postAddPage(data,adminId);
+    return await this.usersRepository.postAddPage(data, adminId);
   }
 
   async postAddTypeAsync(data: any, adminId: number) {
-    return await this.usersRepository.postAddType(data,adminId);
+    return await this.usersRepository.postAddType(data, adminId);
   }
 
   async getReportAsync(page_id: string) {
@@ -347,9 +514,13 @@ export default class UsersService extends BaseService {
     try {
       if (!reportFile) {
         // console.log('error report');
-        throw new Error("Upload the Report file");        
+        throw new Error("Upload the Report file");
       }
-      return await this.usersRepository.postReport(page_id,dataArray,reportFile);
+      return await this.usersRepository.postReport(
+        page_id,
+        dataArray,
+        reportFile
+      );
     } catch (error) {
       throw error;
     }
@@ -358,7 +529,7 @@ export default class UsersService extends BaseService {
   async getReportByIdAsync(page_id: string) {
     try {
       const a = await this.usersRepository.getReportById(page_id);
-       const reportURL = process.env.IMAGE_URL || "";
+      const reportURL = process.env.IMAGE_URL || "";
 
       for (const item of a) {
         if (item.url == 0) item.url = null;
@@ -372,10 +543,14 @@ export default class UsersService extends BaseService {
 
   async updateReportAsync(page_id: string, dataArray: any, reportFile: any) {
     try {
-      if (!reportFile) {
-        throw new Error("Upload the Report file");        
-      }
-      return await this.usersRepository.updateReport(page_id,dataArray,reportFile);
+      // if (!reportFile) {
+      //   throw new Error("Upload the Report file");
+      // }
+      return await this.usersRepository.updateReport(
+        page_id,
+        dataArray,
+        reportFile
+      );
     } catch (error) {
       throw error;
     }
@@ -388,8 +563,12 @@ export default class UsersService extends BaseService {
       throw error;
     }
   }
-  async updatePasswordAsync(userId: number, oldPassword: string, newPassword: string) {
-    try{
+  async updatePasswordAsync(
+    userId: number,
+    oldPassword: string,
+    newPassword: string
+  ) {
+    try {
       if (!oldPassword || !newPassword) {
         throw new Error("All fields are required.");
       }
@@ -405,10 +584,10 @@ export default class UsersService extends BaseService {
       }
       const hashedPassword = await bcrypt.hash(newPassword, 10);
 
-      return await this.usersRepository.updatePassword(userId, hashedPassword); 
+      return await this.usersRepository.updatePassword(userId, hashedPassword);
     } catch (error) {
       throw error;
-    }   
+    }
   }
 
   async getAdminContactInfoAsync() {
@@ -420,7 +599,6 @@ export default class UsersService extends BaseService {
     }
   }
 
-
   // Validate all login data and make login
   async validateStudentLogin(): Promise<any> {
     const { accessToken, refreshToken } = await this.JWTHelper.generateToken({
@@ -431,5 +609,422 @@ export default class UsersService extends BaseService {
       accessToken: accessToken,
       refreshToken: refreshToken,
     };
+  }
+
+  async getHeaders() {
+    try {
+      const headers = await this.usersRepository.getHeadersContent();
+
+      const childArray = [];
+
+      headers.map((item) => {
+        if (item.parentId > 0) {
+          if (!childArray[item.parentId]) {
+            childArray[item.parentId] = [];
+          }
+          childArray[item.parentId].push(item);
+        }
+      });
+
+      const finalData = [];
+
+      headers.map((item) => {
+        if (item.parentId == 0) {
+          if (!childArray[item.id]) {
+            item.child = [];
+          } else {
+            item.child = childArray[item.id];
+          }
+
+          finalData.push(item);
+        }
+      });
+
+      return finalData;
+    } catch {
+      throw error;
+    }
+  }
+
+  async updateHeaders(dataArray: any) {
+    try {
+      return await this.usersRepository.updateHeaderData(dataArray);
+    } catch (error) {
+      throw error;
+    }
+  }
+
+  async getSeoData(pageId: string) {
+    try {
+      const seoData = await this.usersRepository.getSeoDataByPageId(pageId);
+
+      if (seoData.length > 0) {
+        const data = seoData[0];
+
+        data.keywords = data.keywords.split(",");
+
+        return data;
+      } else {
+        throw new Error("Data not found.");
+      }
+    } catch {
+      throw error;
+    }
+  }
+
+  async updateSeo(
+    pageId: string,
+    title: string,
+    description: string,
+    keywords: any
+  ) {
+    try {
+      return await this.usersRepository.updateSeoData(
+        pageId,
+        title,
+        description,
+        keywords
+      );
+    } catch (error) {
+      throw error;
+    }
+  }
+
+  async getFooters() {
+    try {
+      const footers = await this.usersRepository.getFootersContent();
+
+      const links = [];
+
+      footers.socialLinks.map((item) => {
+        if (
+          item.name == "icon-1" ||
+          item.name == "icon-2" ||
+          item.name == "icon-3" ||
+          item.name == "icon-4"
+        ) {
+          links.push(item);
+        } else {
+          if (item.name == "map") {
+            footers.map = item;
+          } else if (item.name == "footer_logo") {
+            footers.logo = item;
+          } else if (item.name == "copyright") {
+            footers.copyright = item;
+          }
+        }
+      });
+
+      footers.socialLinks = links;
+
+      return footers;
+    } catch {
+      throw error;
+    }
+  }
+
+  async updatSectionData(dataArray: any) {
+    try {
+      return await this.usersRepository.updatSectionData(dataArray);
+    } catch (error) {
+      throw error;
+    }
+  }
+
+  async upsertPartnerLogos(logos: any[]) {
+    const results = [];
+
+    for (const logo of logos) {
+      if (logo.id) {
+        const updated = await this.usersRepository.updatePartnerLogo(logo);
+        if (updated) {
+          results.push({ type: "updated", data: updated });
+        }
+      } else {
+        const inserted = await this.usersRepository.insertPartnerLogo(logo);
+        results.push({ type: "inserted", data: inserted });
+      }
+    }
+
+    return results;
+  }
+
+  async getAllPartnerLogo() {
+    try {
+      const logos = await this.usersRepository.getPartnerLogo();
+      const imageURL = process.env.IMAGE_URL || "";
+
+      const updatedLogos = logos.map((item: any) => ({
+        ...item,
+        img_url: item.img_url ? imageURL + item.img_url : null,
+      }));
+
+      return updatedLogos;
+    } catch (error) {
+      throw new Error(error.message || "Failed to fetch partner logos");
+    }
+  }
+
+  async upsertStats(stats: any[]) {
+    const results = [];
+
+    for (const s of stats) {
+      if (s.id) {
+        const updated = await this.usersRepository.updateStats(s);
+        if (updated) {
+          results.push({ type: "updated", data: updated });
+        }
+      } else {
+        const inserted = await this.usersRepository.insertStats(s);
+        results.push({ type: "inserted", data: inserted });
+      }
+    }
+
+    return results;
+  }
+
+  // Blog Categories
+  createCategory(data: any, adminId: number) {
+    return this.usersRepository.insertCategory({
+      ...data,
+      status: 1,
+      created_by: adminId,
+      updated_by: adminId,
+    });
+  }
+
+  getAllCategories() {
+    return this.usersRepository.findAll();
+  }
+
+  getCategoryById(id: number) {
+    return this.usersRepository.findById(id);
+  }
+
+  updateCategory(id: number, data: any, adminId: number) {
+    return this.usersRepository.updateCategory({
+      id,
+      ...data,
+      updated_by: adminId,
+    });
+  }
+
+  softDeleteCategory(id: number, adminId: number) {
+    return this.usersRepository.softDeleteCategory(id, adminId);
+  }
+
+  getAllCategoryTypes() {
+    return this.usersRepository.findAllCategoryType();
+  }
+
+  getCategoryTypesById(id: number) {
+    return this.usersRepository.findCategoryTypeById(id);
+  }
+
+  async getBlogs(query: any) {
+    const blogs = await this.usersRepository.getBlogs({
+      category_id: query.category_id,
+      category_type_id: query.category_type_id,
+      status: query.status,
+      search: query.search,
+      created_by: query.created_by,
+      min_views: query.min_views,
+      max_views: query.max_views,
+      sort_by: query.sort_by,
+      order: query.order,
+      limit: query.limit,
+      offset: query.offset,
+    });
+
+    const imageURL = process.env.IMAGE_URL || "";
+
+    for (const blog of blogs) {
+      if (blog.image_url) {
+        blog.image_url = imageURL + blog.image_url;
+      }
+      if (blog.banner_image_url) {
+        blog.banner_image_url = imageURL + blog.banner_image_url;
+      }
+      if (blog.category_type_id === 2 && blog.pdf_url) {
+        blog.pdf_url = imageURL + blog.pdf_url;
+      }
+    }
+
+    return blogs;
+    // return this.usersRepository.getBlogs({
+    //   category_id: query.category_id,
+    //   status: query.status,
+    //   search: query.search,
+    //   created_by: query.created_by,
+    //   min_views: query.min_views,
+    //   max_views: query.max_views,
+    //   sort_by: query.sort_by,
+    //   order: query.order,
+    //   limit: query.limit,
+    //   offset: query.offset,
+    // });
+  }
+
+  //blog status update
+  // ----- GENERATE UNIQUE SLUG -----
+  async generateUniqueSlug(title: string, excludeId: number | null = null) {
+    const baseSlug = title
+      .toLowerCase()
+      .trim()
+      .replace(/[^a-z0-9\s-]/g, "")
+      .replace(/\s+/g, "-")
+      .replace(/-+/g, "-");
+
+    let slug = baseSlug;
+    let counter = 1;
+
+    while (await this.usersRepository.slugExists(slug, excludeId)) {
+      slug = `${baseSlug}-${counter}`;
+      counter++;
+    }
+
+    return slug;
+  }
+
+  async createBlog(data: any) {
+    data.slug = await this.generateUniqueSlug(data.title);
+    return await this.usersRepository.createBlog(data);
+  }
+
+  async updateBlog(id: number, data: any) {
+    if (data.title) {
+      data.slug = await this.generateUniqueSlug(data.title, id);
+    }
+    return await this.usersRepository.updateBlog(id, data);
+  }
+
+  async deleteBlog(id: number) {
+    return await this.usersRepository.deleteBlog(id);
+  }
+
+  async getBlogById(id: number) {
+    // return await this.usersRepository.getBlogById(id);
+
+    const blog = await this.usersRepository.getBlogById(id);
+
+    if (!blog) return null;
+
+    const imageURL = process.env.IMAGE_URL || "";
+
+    if (blog.image_url) {
+      blog.image_url = imageURL + blog.image_url;
+    }
+
+    if (blog.banner_image_url) {
+      blog.banner_image_url = imageURL + blog.banner_image_url;
+    }
+
+    return blog;
+  }
+
+  async getAllBlogs() {
+    return await this.usersRepository.getAllBlogs();
+  }
+
+  async incrementViewCount(id: number) {
+    return await this.usersRepository.incrementViewCount(id);
+  }
+
+  async getBlogBySlug(slug: string) {
+    return await this.usersRepository.getBlogBySlug(slug);
+  }
+
+  async getNews(query: any) {
+    // return this.usersRepository.getNews({
+    //   sort_by: query.sort_by,
+    //   order: query.order,
+    //   limit: query.limit,
+    //   offset: query.offset,
+    // });
+
+    const news = await this.usersRepository.getNews({
+      sort_by: query.sort_by,
+      order: query.order,
+      limit: query.limit,
+      offset: query.offset,
+    });
+
+    const imageURL = process.env.IMAGE_URL || "";
+
+    for (const item of news) {
+      if (item.image_url) {
+        item.image_url = imageURL + item.image_url;
+      }
+
+      if (item.banner_image_url) {
+        item.banner_image_url = imageURL + item.banner_image_url;
+      }
+    }
+
+    return news;
+  }
+
+  async getNewsById(id: number) {
+    // try {
+    //   return await this.usersRepository.getNewsById(id);
+    // } catch (error) {
+    //   throw error;
+    // }
+
+    try {
+      const news = await this.usersRepository.getNewsById(id);
+
+      if (!news) return null;
+
+      const imageURL = process.env.IMAGE_URL || "";
+
+      if (news.image_url) {
+        news.image_url = imageURL + news.image_url;
+      }
+
+      if (news.banner_image_url) {
+        news.banner_image_url = imageURL + news.banner_image_url;
+      }
+
+      return news;
+    } catch (error) {
+      throw error;
+    }
+  }
+
+  async blogsStatusUpdate(id: number, status: number, updated_by: number) {
+    try {
+      return await this.usersRepository.blogsStatusUpdate(
+        id,
+        status,
+        updated_by
+      );
+    } catch (error) {
+      throw error;
+    }
+  }
+
+  async newsStatusUpdate(id: number, status: number, updated_by: number) {
+    try {
+      return await this.usersRepository.newsStatusUpdate(
+        id,
+        status,
+        updated_by
+      );
+    } catch (error) {
+      throw error;
+    }
+  }
+
+  async createNews(data: any) {
+    data.slug = await this.generateUniqueSlug(data.title);
+    return await this.usersRepository.createNews(data);
+  }
+
+  async updateNews(id: number, data: any) {
+    if (data.title) {
+      data.slug = await this.generateUniqueSlug(data.title, id);
+    }
+    return await this.usersRepository.updateNews(id, data);
   }
 }
