@@ -1418,7 +1418,9 @@ export default class UsersController extends BaseController {
   @GET()
   async getCategoryTypes(req: Request, res: Response) {
     try {
-      const data = await this.usersService.getAllCategoryTypes();
+      const data = await this.usersService.getAllCategoryTypes(
+        req.query.module
+      );
       res.status(200).json({ isSuccess: true, data });
     } catch (error: any) {
       res.status(400).json({ isSuccess: false, message: error.message });
@@ -1958,6 +1960,21 @@ export default class UsersController extends BaseController {
         isSuccess: false,
         message: err.message || "Something went wrong",
       });
+    }
+  }
+
+  // ----- DELETE News -----
+  @route("/news/delete/:id")
+  @before([verifyAuthorization, new VerifyTokenMiddleware().verifyToken])
+  @DELETE()
+  async deleteNews(req: Request, res: Response) {
+    try {
+      const id = Number(req.params.id);
+      await this.usersService.deleteNews(id);
+
+      return res.json({ isSuccess: true, message: "News deleted" });
+    } catch (err: any) {
+      return res.status(400).json({ isSuccess: false, message: err.message });
     }
   }
 }

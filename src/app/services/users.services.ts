@@ -813,8 +813,8 @@ export default class UsersService extends BaseService {
     return this.usersRepository.softDeleteCategory(id, adminId);
   }
 
-  getAllCategoryTypes() {
-    return this.usersRepository.findAllCategoryType();
+  getAllCategoryTypes(module: string) {
+    return this.usersRepository.findAllCategoryType(module);
   }
 
   getCategoryTypesById(id: number) {
@@ -947,6 +947,7 @@ export default class UsersService extends BaseService {
       order: query.order,
       limit: query.limit,
       offset: query.offset,
+      category_type: query.category_type,
     });
 
     const imageURL = process.env.IMAGE_URL || "";
@@ -1026,5 +1027,9 @@ export default class UsersService extends BaseService {
       data.slug = await this.generateUniqueSlug(data.title, id);
     }
     return await this.usersRepository.updateNews(id, data);
+  }
+
+  async deleteNews(id: number) {
+    return await this.usersRepository.deleteNews(id);
   }
 }
