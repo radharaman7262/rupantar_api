@@ -1033,6 +1033,20 @@ export default class UsersService extends BaseService {
     return await this.usersRepository.deleteNews(id);
   }
 
+  async getSocialMedia() {
+    const socialMedia = await this.usersRepository.getSocialMedia();
+
+    const imageURL = process.env.IMAGE_URL || "";
+
+    for (const socialMediaPost of socialMedia) {
+      if (socialMediaPost.image_url) {
+        socialMediaPost.image_url = imageURL + socialMediaPost.image_url;
+      }
+    }
+
+    return socialMedia;
+  }
+
   // =======================================================================  ROLE PAGE MAPPING =======================================================================
 
   async getRole() {

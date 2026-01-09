@@ -1903,6 +1903,14 @@ export default class UserRepository extends CommonRepository<UsersModel> {
     return result.affectedRows > 0;
   }
 
+  async getSocialMedia() {
+    const conn = await this.db.connectMysql();
+    const [pages]: any = await conn.execute(
+      `SELECT * FROM social_media_master ORDER BY id`
+    );
+    return pages;
+  }
+
   // =======================================================================  ROLE PAGE MAPPING =======================================================================
 
   async getRole() {
