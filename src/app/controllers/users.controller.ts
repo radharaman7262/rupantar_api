@@ -1977,4 +1977,33 @@ export default class UsersController extends BaseController {
       return res.status(400).json({ isSuccess: false, message: err.message });
     }
   }
+
+  // =======================================================================  ROLE PAGE MAPPING =======================================================================
+
+  // ----- GET ROLE -----
+  @route("/role")
+  @GET()
+  async getRole(req: Request, res: Response) {
+    try {
+      const data = await this.usersService.getRole();
+
+      return res.json({ isSuccess: true, data });
+    } catch (err: any) {
+      return res.status(400).json({ isSuccess: false, message: err.message });
+    }
+  }
+
+  // ----- GET ROLE PAGE MAPPING -----
+  @route("/role-mapping")
+  @GET()
+  async getRolePageMapping(req: Request, res: Response) {
+    try {
+      // const id = Number(req.params.id);
+      const data = await this.usersService.getRolePageMapping();
+
+      return res.json({ isSuccess: true, data });
+    } catch (err: any) {
+      return res.status(400).json({ isSuccess: false, message: err.message });
+    }
+  }
 }

@@ -1032,4 +1032,20 @@ export default class UsersService extends BaseService {
   async deleteNews(id: number) {
     return await this.usersRepository.deleteNews(id);
   }
+
+  // =======================================================================  ROLE PAGE MAPPING =======================================================================
+
+  async getRole() {
+    return await this.usersRepository.getRole();
+  }
+
+  async getRolePageMapping() {
+    const allPageList = await this.usersRepository.getAllPages();
+    const roleList = await this.usersRepository.getRoleList();
+
+    return {
+      allPageList,
+      roleList,
+    };
+  }
 }
