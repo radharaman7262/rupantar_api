@@ -1401,8 +1401,8 @@ export default class UserRepository extends CommonRepository<UsersModel> {
   async createBlog(data: any) {
     const sql = `
     INSERT INTO blog_master 
-    (category_Id, title, description, slug, view_count, image_url, banner_image_url, status, created_by, updated_by, meta_title, keywords, meta_desription,category_type_id, pdf_url, video_url, alt_img, alt_banner_img)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    (category_Id, title, description, slug, view_count, image_url, banner_image_url, status, created_by, updated_by, meta_title, keywords, meta_desription,category_type_id, pdf_url, video_url, alt_img, alt_banner_img,subtitle)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `;
 
     const values = [
@@ -1424,6 +1424,7 @@ export default class UserRepository extends CommonRepository<UsersModel> {
       data.video_url ?? null,
       data.alt_img,
       data.alt_banner_img,
+      data.subtitle,
     ];
 
     const conn = await this.db.connectMysql();
@@ -1503,7 +1504,8 @@ export default class UserRepository extends CommonRepository<UsersModel> {
         pdf_url = ?,
         category_type_id = ?,
         alt_img = ?,
-        alt_banner_img = ?
+        alt_banner_img = ?,
+        subtitle = ?
     WHERE id = ?
   `;
 
@@ -1524,6 +1526,7 @@ export default class UserRepository extends CommonRepository<UsersModel> {
       data.category_type_id,
       data.alt_img,
       data.alt_banner_img,
+      data.subtitle,
       id,
     ];
 
@@ -1898,5 +1901,56 @@ export default class UserRepository extends CommonRepository<UsersModel> {
     const [result]: any = await conn.execute(sql, [id]);
 
     return result.affectedRows > 0;
+  }
+
+  // =======================================================================  ROLE PAGE MAPPING =======================================================================
+
+  async getRole() {
+    const conn = await this.db.connectMysql();
+    const [rows]: any = await conn.execute(
+      `SELECT * FROM rolemaster WHERE status = 1 ORDER BY id`
+    );
+    return rows;
+  }
+
+  async getRoleList() {
+    const conn = await this.db.connectMysql();
+    const [rows]: any = await conn.execute(`SELECT
+        rm.id AS roleId,
+        rm.name AS roleName,
+        pm.id AS pageId,
+        pm.name AS pageName
+      FROM rolepagemapping rpm
+      INNER JOIN rolemaster rm ON rm.id = rpm.roleId
+      INNER JOIN page_master pm ON pm.id = rpm.pageId
+      ORDER BY rm.id, pm.id;`);
+
+    const roleMap: any = {};
+
+    rows.forEach((row: any) => {
+      if (!roleMap[row.roleId]) {
+        roleMap[row.roleId] = {
+          roleId: Number(row.roleId),
+          roleName: row.roleName,
+          permissions: [],
+        };
+      }
+
+      roleMap[row.roleId].permissions.push({
+        pageId: String(row.pageId),
+        pageName: row.pageName,
+      });
+    });
+
+    const roleList = Object.values(roleMap);
+    return roleList;
+  }
+
+  async getAllPages() {
+    const conn = await this.db.connectMysql();
+    const [pages]: any = await conn.execute(
+      `SELECT id,name,slug FROM page_master ORDER BY id`
+    );
+    return pages;
   }
 }
