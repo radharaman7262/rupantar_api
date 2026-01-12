@@ -1963,7 +1963,6 @@ export default class UserRepository extends CommonRepository<UsersModel> {
   }
 
   // ---------- CREATE ----------
-  // users.repository.ts
   async createRolePageMapping(data: any) {
     const conn = await this.db.connectMysql();
 
@@ -1985,6 +1984,47 @@ export default class UserRepository extends CommonRepository<UsersModel> {
       data.roleId,
       data.pageId,
       data.status,
+      data.createdBy,
+      data.updatedBy,
+    ];
+
+    const [result]: any = await conn.execute(insertSql, values);
+
+    const [rows]: any = await conn.execute(
+      `SELECT * FROM rolepagemapping WHERE id = ?`,
+      [result.insertId]
+    );
+
+    return rows[0];
+  }
+  // ---------- CREATE USER ----------
+  async createUser(data: any) {
+    const conn = await this.db.connectMysql();
+
+    // await conn.execute(
+    //   `
+    // DELETE FROM rolepagemapping
+    // WHERE roleId = ? AND pageId = ?
+    // `,
+    //   [data.roleId, data.pageId]
+    // );
+
+    const insertSql = `
+    INSERT INTO usermaster
+    (roleId, userTypeId, fullName, email, phone, password, isEmailSent, status, token, createdBy, updatedBy)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `;
+
+    const values = [
+      data.roleId,
+      data.userTypeId || 1,
+      data.fullName,
+      data.email,
+      data.phone || 9999999999,
+      data.password,
+      data.isEmailSent || 1,
+      data.status,
+      data.token,
       data.createdBy,
       data.updatedBy,
     ];

@@ -1066,4 +1066,15 @@ export default class UsersService extends BaseService {
   async createRolePageMapping(data: any) {
     return await this.usersRepository.createRolePageMapping(data);
   }
+
+  async createUser(data: any) {
+    // return await this.usersRepository.createRolePageMapping(data);
+    const { name, email, password } = data;
+
+    const hashedPassword = await bcrypt.hash(password, 10);
+
+    await this.usersRepository.createUser(name, email, hashedPassword);
+
+    return "User created successfully";
+  }
 }
