@@ -1269,11 +1269,13 @@ export default class UserRepository extends CommonRepository<UsersModel> {
     return result.affectedRows > 0;
   }
 
-  async findAllCategoryType() {
+  async findAllCategoryType(module: string) {
+    if (!module) module = "BLOGS";
     const conn = await this.db.connectMysql();
-    const [rows]: any = await conn.execute(`
-      SELECT * FROM category_type_master WHERE status = 1 ORDER BY id DESC
-    `);
+    const [rows]: any = await conn.execute(
+      `SELECT * FROM category_type_master WHERE status = 1 AND module = ? ORDER BY id DESC`,
+      [module]
+    );
     return rows;
   }
 
@@ -1399,8 +1401,8 @@ export default class UserRepository extends CommonRepository<UsersModel> {
   async createBlog(data: any) {
     const sql = `
     INSERT INTO blog_master 
-    (category_Id, title, description, slug, view_count, image_url, banner_image_url, status, created_by, updated_by, meta_title, keywords, meta_desription,category_type_id, pdf_url, video_url, alt_img, alt_banner_img)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    (category_Id, title, description, slug, view_count, image_url, banner_image_url, status, created_by, updated_by, meta_title, keywords, meta_desription,category_type_id, pdf_url, video_url, alt_img, alt_banner_img,subtitle)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `;
 
     const values = [
@@ -1422,6 +1424,7 @@ export default class UserRepository extends CommonRepository<UsersModel> {
       data.video_url ?? null,
       data.alt_img,
       data.alt_banner_img,
+      data.subtitle,
     ];
 
     const conn = await this.db.connectMysql();
@@ -1501,7 +1504,8 @@ export default class UserRepository extends CommonRepository<UsersModel> {
         pdf_url = ?,
         category_type_id = ?,
         alt_img = ?,
-        alt_banner_img = ?
+        alt_banner_img = ?,
+        subtitle = ?
     WHERE id = ?
   `;
 
@@ -1522,6 +1526,7 @@ export default class UserRepository extends CommonRepository<UsersModel> {
       data.category_type_id,
       data.alt_img,
       data.alt_banner_img,
+      data.subtitle,
       id,
     ];
 
@@ -1609,8 +1614,10 @@ export default class UserRepository extends CommonRepository<UsersModel> {
   async getNews(filters: any) {
     let sql = `
       SELECT 
-       n.*
-      FROM news_master n
+       n.*,
+       ct.name AS category_type_name
+       FROM news_master n
+       INNER JOIN category_type_master ct ON n.category_type = ct.id
       WHERE 1=1
     `;
 
@@ -1628,6 +1635,11 @@ export default class UserRepository extends CommonRepository<UsersModel> {
 
     if (filters.order && allowedOrder.includes(filters.order.toLowerCase())) {
       sortOrder = filters.order.toUpperCase();
+    }
+
+    if (filters.category_type) {
+      sql += ` AND n.category_type = ?`;
+      params.push(Number(filters.category_type));
     }
 
     sql += ` ORDER BY ${sortColumn} ${sortOrder}`;
@@ -1732,8 +1744,8 @@ export default class UserRepository extends CommonRepository<UsersModel> {
   async createNews(data: any) {
     const sql = `
     INSERT INTO news_master 
-    (title, description, slug, image_url, banner_image_url, status, created_by, updated_by, meta_title, keywords, meta_desription, quotes_words,author_name,alt_img,alt_banner_img)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    (title, description, slug, image_url, banner_image_url, status, created_by, updated_by, meta_title, keywords, meta_desription, quotes_words,author_name,alt_img,alt_banner_img, category_type, video_url)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `;
 
     const values = [
@@ -1753,6 +1765,8 @@ export default class UserRepository extends CommonRepository<UsersModel> {
       data.author_name,
       data.alt_img,
       data.alt_banner_img,
+      data.category_type,
+      data.video_url ?? null,
     ];
 
     const conn = await this.db.connectMysql();
@@ -1832,7 +1846,9 @@ export default class UserRepository extends CommonRepository<UsersModel> {
         quotes_words = ?,
         author_name = ?,
         alt_img = ?,
-        alt_banner_img = ?
+        alt_banner_img = ?,
+        category_type = ?,
+        video_url = ?
     WHERE id = ?
   `;
 
@@ -1851,6 +1867,8 @@ export default class UserRepository extends CommonRepository<UsersModel> {
       data.author_name,
       data.alt_img,
       data.alt_banner_img,
+      data.category_type,
+      data.video_url ?? null,
       id,
     ];
 
@@ -1859,6 +1877,123 @@ export default class UserRepository extends CommonRepository<UsersModel> {
     const [rows]: any = await conn.execute(
       "SELECT * FROM news_master WHERE id = ?",
       [id]
+    );
+
+    return rows[0];
+  }
+
+  // ---------- DELETE ----------
+  async deleteNews(id: number) {
+    const conn = await this.db.connectMysql();
+
+    const [oldRows]: any = await conn.execute(
+      "SELECT image_url FROM news_master WHERE id = ?",
+      [id]
+    );
+
+    const oldImage = oldRows[0]?.image_url;
+    if (oldImage) {
+      const fullPath = path.join(__dirname, "../../", oldImage);
+      if (fs.existsSync(fullPath)) fs.unlinkSync(fullPath);
+    }
+
+    const sql = `DELETE FROM news_master WHERE id = ?`;
+    const [result]: any = await conn.execute(sql, [id]);
+
+    return result.affectedRows > 0;
+  }
+
+  async getSocialMedia() {
+    const conn = await this.db.connectMysql();
+    const [pages]: any = await conn.execute(
+      `SELECT * FROM social_media_master ORDER BY id`
+    );
+    return pages;
+  }
+
+  // =======================================================================  ROLE PAGE MAPPING =======================================================================
+
+  async getRole() {
+    const conn = await this.db.connectMysql();
+    const [rows]: any = await conn.execute(
+      `SELECT * FROM rolemaster WHERE status = 1 ORDER BY id`
+    );
+    return rows;
+  }
+
+  async getRoleList() {
+    const conn = await this.db.connectMysql();
+    const [rows]: any = await conn.execute(`SELECT
+        rm.id AS roleId,
+        rm.name AS roleName,
+        pm.id AS pageId,
+        pm.name AS pageName
+      FROM rolepagemapping rpm
+      INNER JOIN rolemaster rm ON rm.id = rpm.roleId
+      INNER JOIN page_master pm ON pm.id = rpm.pageId
+      ORDER BY rm.id, pm.id;`);
+
+    const roleMap: any = {};
+
+    rows.forEach((row: any) => {
+      if (!roleMap[row.roleId]) {
+        roleMap[row.roleId] = {
+          roleId: Number(row.roleId),
+          roleName: row.roleName,
+          permissions: [],
+        };
+      }
+
+      roleMap[row.roleId].permissions.push({
+        pageId: String(row.pageId),
+        pageName: row.pageName,
+      });
+    });
+
+    const roleList = Object.values(roleMap);
+    return roleList;
+  }
+
+  async getAllPages() {
+    const conn = await this.db.connectMysql();
+    const [pages]: any = await conn.execute(
+      `SELECT id,name,slug FROM page_master ORDER BY id`
+    );
+    return pages;
+  }
+
+  // ---------- CREATE ----------
+  // users.repository.ts
+  async createRolePageMapping(data: any) {
+    const conn = await this.db.connectMysql();
+
+    await conn.execute(
+      `
+    DELETE FROM rolepagemapping
+    WHERE roleId = ? AND pageId = ?
+    `,
+      [data.roleId, data.pageId]
+    );
+
+    const insertSql = `
+    INSERT INTO rolepagemapping
+    (roleId, pageId, status, createdBy, updatedBy)
+    VALUES (?, ?, ?, ?, ?)
+  `;
+
+    const values = [
+      data.roleId,
+      data.pageId,
+      data.status,
+      data.createdBy,
+      data.updatedBy,
+    ];
+
+    const [result]: any = await conn.execute(insertSql, values);
+
+    const [rows]: any = await conn.execute(
+      `SELECT * FROM rolepagemapping WHERE id = ?`,
+      [result.insertId]
     );
 
     return rows[0];

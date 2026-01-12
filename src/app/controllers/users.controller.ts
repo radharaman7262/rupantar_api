@@ -1418,7 +1418,9 @@ export default class UsersController extends BaseController {
   @GET()
   async getCategoryTypes(req: Request, res: Response) {
     try {
-      const data = await this.usersService.getAllCategoryTypes();
+      const data = await this.usersService.getAllCategoryTypes(
+        req.query.module
+      );
       res.status(200).json({ isSuccess: true, data });
     } catch (error: any) {
       res.status(400).json({ isSuccess: false, message: error.message });
@@ -1950,6 +1952,103 @@ export default class UsersController extends BaseController {
       return res.json({
         isSuccess: true,
         message: "News updated successfully",
+        data: result,
+      });
+    } catch (err: any) {
+      console.error(err);
+      return res.status(400).json({
+        isSuccess: false,
+        message: err.message || "Something went wrong",
+      });
+    }
+  }
+
+  // ----- DELETE News -----
+  @route("/news/delete/:id")
+  @before([verifyAuthorization, new VerifyTokenMiddleware().verifyToken])
+  @DELETE()
+  async deleteNews(req: Request, res: Response) {
+    try {
+      const id = Number(req.params.id);
+      await this.usersService.deleteNews(id);
+
+      return res.json({ isSuccess: true, message: "News deleted" });
+    } catch (err: any) {
+      return res.status(400).json({ isSuccess: false, message: err.message });
+    }
+  }
+
+  @route("/social-media")
+  @GET()
+  async getSocialMedia(req: Request, res: Response) {
+    try {
+      const data = await this.usersService.getSocialMedia();
+
+      return res.json({ isSuccess: true, data });
+    } catch (err: any) {
+      return res.status(400).json({ isSuccess: false, message: err.message });
+    }
+  }
+
+  // =======================================================================  ROLE PAGE MAPPING =======================================================================
+
+  // ----- GET ROLE -----
+  @route("/role")
+  @GET()
+  async getRole(req: Request, res: Response) {
+    try {
+      const data = await this.usersService.getRole();
+
+      return res.json({ isSuccess: true, data });
+    } catch (err: any) {
+      return res.status(400).json({ isSuccess: false, message: err.message });
+    }
+  }
+
+  // ----- GET ROLE PAGE MAPPING -----
+  @route("/role-mapping")
+  @GET()
+  async getRolePageMapping(req: Request, res: Response) {
+    try {
+      // const id = Number(req.params.id);
+      const data = await this.usersService.getRolePageMapping();
+
+      return res.json({ isSuccess: true, data });
+    } catch (err: any) {
+      return res.status(400).json({ isSuccess: false, message: err.message });
+    }
+  }
+
+  // ----- CREATE -----
+  @route("/role-mapping/create")
+  @before([verifyAuthorization, new VerifyTokenMiddleware().verifyToken])
+  @POST()
+  async createRolePageMapping(req: Request, res: Response) {
+    try {
+      const user = (req as any).user;
+      const adminId = user.roleId;
+
+      const body: any = req.body;
+
+      if (!body.roleId || !body.pageId) {
+        return res
+          .status(400)
+          .json({ isSuccess: false, message: "RoleId and PageId is required" });
+      }
+
+      const data = {
+        roleId: Number(body.roleId),
+        pageId: Number(body.pageId),
+        status: body.status ?? 1,
+        createdBy: adminId,
+        updatedBy: adminId,
+      };
+
+      const result = await this.usersService.createRolePageMapping(data);
+
+      return res.json({
+        isSuccess: true,
+        message: "Role Page Mapping created successfully",
         data: result,
       });
     } catch (err: any) {
