@@ -1961,4 +1961,41 @@ export default class UserRepository extends CommonRepository<UsersModel> {
     );
     return pages;
   }
+
+  // ---------- CREATE ----------
+  // users.repository.ts
+  async createRolePageMapping(data: any) {
+    const conn = await this.db.connectMysql();
+
+    await conn.execute(
+      `
+    DELETE FROM rolepagemapping
+    WHERE roleId = ? AND pageId = ?
+    `,
+      [data.roleId, data.pageId]
+    );
+
+    const insertSql = `
+    INSERT INTO rolepagemapping
+    (roleId, pageId, status, createdBy, updatedBy)
+    VALUES (?, ?, ?, ?, ?)
+  `;
+
+    const values = [
+      data.roleId,
+      data.pageId,
+      data.status,
+      data.createdBy,
+      data.updatedBy,
+    ];
+
+    const [result]: any = await conn.execute(insertSql, values);
+
+    const [rows]: any = await conn.execute(
+      `SELECT * FROM rolepagemapping WHERE id = ?`,
+      [result.insertId]
+    );
+
+    return rows[0];
+  }
 }

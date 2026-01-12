@@ -2018,4 +2018,45 @@ export default class UsersController extends BaseController {
       return res.status(400).json({ isSuccess: false, message: err.message });
     }
   }
+
+  // ----- CREATE -----
+  @route("/role-mapping/create")
+  @before([verifyAuthorization, new VerifyTokenMiddleware().verifyToken])
+  @POST()
+  async createRolePageMapping(req: Request, res: Response) {
+    try {
+      const user = (req as any).user;
+      const adminId = user.roleId;
+
+      const body: any = req.body;
+
+      if (!body.roleId || !body.pageId) {
+        return res
+          .status(400)
+          .json({ isSuccess: false, message: "RoleId and PageId is required" });
+      }
+
+      const data = {
+        roleId: Number(body.roleId),
+        pageId: Number(body.pageId),
+        status: body.status ?? 1,
+        createdBy: adminId,
+        updatedBy: adminId,
+      };
+
+      const result = await this.usersService.createRolePageMapping(data);
+
+      return res.json({
+        isSuccess: true,
+        message: "Role Page Mapping created successfully",
+        data: result,
+      });
+    } catch (err: any) {
+      console.error(err);
+      return res.status(400).json({
+        isSuccess: false,
+        message: err.message || "Something went wrong",
+      });
+    }
+  }
 }
