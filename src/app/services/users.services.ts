@@ -192,7 +192,7 @@ export default class UsersService extends BaseService {
       username: rows[0].fullName,
     };
 
-    console.log(tokenPayload, "tokenPayload");
+    // console.log(tokenPayload, "tokenPayload");
 
     const { accessToken } = await this.JWTHelper.generateToken(tokenPayload);
 
@@ -1061,5 +1061,9 @@ export default class UsersService extends BaseService {
       allPageList,
       roleList,
     };
+  }
+
+  async createRolePageMapping(data: any) {
+    return await this.usersRepository.createRolePageMapping(data);
   }
 }
