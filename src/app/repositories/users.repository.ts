@@ -1997,17 +1997,10 @@ export default class UserRepository extends CommonRepository<UsersModel> {
 
     return rows[0];
   }
+
   // ---------- CREATE USER ----------
   async createUser(data: any) {
     const conn = await this.db.connectMysql();
-
-    // await conn.execute(
-    //   `
-    // DELETE FROM rolepagemapping
-    // WHERE roleId = ? AND pageId = ?
-    // `,
-    //   [data.roleId, data.pageId]
-    // );
 
     const insertSql = `
     INSERT INTO usermaster
@@ -2018,12 +2011,12 @@ export default class UserRepository extends CommonRepository<UsersModel> {
     const values = [
       data.roleId,
       data.userTypeId || 1,
-      data.fullName,
+      data.username,
       data.email,
       data.phone || 9999999999,
       data.password,
       data.isEmailSent || 1,
-      data.status,
+      data.status || 1,
       data.token,
       data.createdBy,
       data.updatedBy,
@@ -2031,11 +2024,15 @@ export default class UserRepository extends CommonRepository<UsersModel> {
 
     const [result]: any = await conn.execute(insertSql, values);
 
-    const [rows]: any = await conn.execute(
-      `SELECT * FROM rolepagemapping WHERE id = ?`,
-      [result.insertId]
-    );
+    return result;
+  }
 
-    return rows[0];
+  async deleteUser(id: number) {
+    const conn = await this.db.connectMysql();
+
+    const sql = `DELETE FROM usermaster WHERE id = ?`;
+    const [result]: any = await conn.execute(sql, [id]);
+
+    return result.affectedRows > 0;
   }
 }

@@ -2079,7 +2079,6 @@ export default class UsersController extends BaseController {
       return res.json({
         isSuccess: true,
         message: "New user created successfully",
-        data: result,
       });
     } catch (err: any) {
       console.error(err);
@@ -2087,6 +2086,20 @@ export default class UsersController extends BaseController {
         isSuccess: false,
         message: err.message || "Something went wrong",
       });
+    }
+  }
+
+  @route("/sub-user/delete/:id")
+  @before([verifyAuthorization, new VerifyTokenMiddleware().verifyToken])
+  @DELETE()
+  async deleteUser(req: Request, res: Response) {
+    try {
+      const id = Number(req.params.id);
+      await this.usersService.deleteUser(id);
+
+      return res.json({ isSuccess: true, message: "User deleted" });
+    } catch (err: any) {
+      return res.status(400).json({ isSuccess: false, message: err.message });
     }
   }
 }
