@@ -1963,7 +1963,6 @@ export default class UserRepository extends CommonRepository<UsersModel> {
   }
 
   // ---------- CREATE ----------
-  // users.repository.ts
   async createRolePageMapping(data: any) {
     const conn = await this.db.connectMysql();
 
@@ -1997,5 +1996,43 @@ export default class UserRepository extends CommonRepository<UsersModel> {
     );
 
     return rows[0];
+  }
+
+  // ---------- CREATE USER ----------
+  async createUser(data: any) {
+    const conn = await this.db.connectMysql();
+
+    const insertSql = `
+    INSERT INTO usermaster
+    (roleId, userTypeId, fullName, email, phone, password, isEmailSent, status, token, createdBy, updatedBy)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `;
+
+    const values = [
+      data.roleId,
+      data.userTypeId || 1,
+      data.username,
+      data.email,
+      data.phone || 9999999999,
+      data.password,
+      data.isEmailSent || 1,
+      data.status || 1,
+      data.token,
+      data.createdBy,
+      data.updatedBy,
+    ];
+
+    const [result]: any = await conn.execute(insertSql, values);
+
+    return result;
+  }
+
+  async deleteUser(id: number) {
+    const conn = await this.db.connectMysql();
+
+    const sql = `DELETE FROM usermaster WHERE id = ?`;
+    const [result]: any = await conn.execute(sql, [id]);
+
+    return result.affectedRows > 0;
   }
 }

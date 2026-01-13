@@ -2059,4 +2059,47 @@ export default class UsersController extends BaseController {
       });
     }
   }
+
+  // ----- CREATE USER -----
+  @route("/sub-user/create")
+  @before([verifyAuthorization, new VerifyTokenMiddleware().verifyToken])
+  @POST()
+  async createUser(req: Request, res: Response) {
+    try {
+      const user = (req as any).user;
+      const adminId = user.roleId;
+
+      const body: any = req.body;
+
+      body.createdBy = adminId;
+      body.updatedBy = adminId;
+
+      const result = await this.usersService.createUser(body);
+
+      return res.json({
+        isSuccess: true,
+        message: "New user created successfully",
+      });
+    } catch (err: any) {
+      console.error(err);
+      return res.status(400).json({
+        isSuccess: false,
+        message: err.message || "Something went wrong",
+      });
+    }
+  }
+
+  @route("/sub-user/delete/:id")
+  @before([verifyAuthorization, new VerifyTokenMiddleware().verifyToken])
+  @DELETE()
+  async deleteUser(req: Request, res: Response) {
+    try {
+      const id = Number(req.params.id);
+      await this.usersService.deleteUser(id);
+
+      return res.json({ isSuccess: true, message: "User deleted" });
+    } catch (err: any) {
+      return res.status(400).json({ isSuccess: false, message: err.message });
+    }
+  }
 }
