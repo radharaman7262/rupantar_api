@@ -1921,7 +1921,7 @@ export default class UserRepository extends CommonRepository<UsersModel> {
     const values = [
       data.title,
       data.subtitle,
-      data.description,
+      data.description ?? null,
       data.image_url, // <- e.g. /uploads/blog-123.png
       data.url,
       data.status || 1,
@@ -1939,6 +1939,80 @@ export default class UserRepository extends CommonRepository<UsersModel> {
     );
 
     return rows[0];
+  }
+
+  async getSocialMediaById(id: number) {
+    const conn = await this.db.connectMysql();
+    const [rows]: any = await conn.execute(
+      "SELECT * FROM social_media_master WHERE id = ?",
+      [id]
+    );
+    return rows[0] || null;
+  }
+
+  async updateSocialMedia(id: number, data: any) {
+    const conn = await this.db.connectMysql();
+
+    // 1️⃣ Fetch existing row to know old image
+    const [oldRows]: any = await conn.execute(
+      "SELECT image_url FROM social_media_master WHERE id = ?",
+      [id]
+    );
+
+    const oldImage = oldRows[0]?.image_url || null;
+
+    // 2️⃣ If no new image passed, keep old image
+    if (!data.image_url) {
+      data.image_url = oldImage;
+    }
+
+    // 3️⃣ If new image uploaded & path changed → delete old file
+    if (data.image_url && oldImage && data.image_url !== oldImage) {
+      const fullPath = path.join(__dirname, "../../", oldImage); // adjust if needed
+      try {
+        if (fs.existsSync(fullPath)) {
+          fs.unlinkSync(fullPath);
+        }
+      } catch (err) {
+        console.error("Error deleting old social media image:", err);
+      }
+    }
+
+    const sql = `
+    UPDATE social_media_master 
+    SET title = ?, subtitle = ?, description = ?, image_url = ?, url = ?, status = ?, updatedBy = ?, alt_img = ?
+    WHERE id = ?
+  `;
+
+    const values = [
+      data.title,
+      data.subtitle,
+      data.description ?? null,
+      data.image_url,
+      data.url,
+      data.status || 1,
+      data.updated_by,
+      data.alt_img,
+      id,
+    ];
+
+    await conn.execute(sql, values);
+
+    const [rows]: any = await conn.execute(
+      "SELECT * FROM social_media_master WHERE id = ?",
+      [id]
+    );
+
+    return rows[0];
+  }
+
+  async deleteSocialMedia(id: number) {
+    const conn = await this.db.connectMysql();
+
+    const sql = `DELETE FROM social_media_master WHERE id = ?`;
+    const [result]: any = await conn.execute(sql, [id]);
+
+    return result.affectedRows > 0;
   }
 
   // =======================================================================  ROLE PAGE MAPPING =======================================================================

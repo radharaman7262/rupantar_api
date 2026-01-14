@@ -2037,6 +2037,77 @@ export default class UsersController extends BaseController {
     }
   }
 
+  @route("/social-media/:id")
+  @GET()
+  async getSocialMediaById(req: Request, res: Response) {
+    try {
+      const id = Number(req.params.id);
+      const data = await this.usersService.getSocialMediaById(id);
+
+      return res.json({ isSuccess: true, data });
+    } catch (err: any) {
+      return res.status(400).json({ isSuccess: false, message: err.message });
+    }
+  }
+
+  @route("/social-media/update/:id")
+  @before([
+    verifyAuthorization,
+    new VerifyTokenMiddleware().verifyToken,
+    upload.fields([{ name: "image", maxCount: 1 }]),
+  ])
+  @PUT()
+  async updateSocialMedia(req: Request, res: Response) {
+    try {
+      const id = Number(req.params.id);
+
+      const user = (req as any).user;
+      const adminId = user.roleId;
+
+      const body: any = req.body;
+      const files = (req as any).files;
+
+      const image = files?.image?.[0];
+
+      // if new image uploaded, set new image_url
+      if (image) {
+        body.image_url = `uploads/${image.filename}`;
+      }
+
+      // else body.image_url undefined → repo keeps old one
+
+      body.updated_by = adminId;
+
+      const result = await this.usersService.updateSocialMedia(id, body);
+
+      return res.json({
+        isSuccess: true,
+        message: "Social Media updated successfully",
+        data: result,
+      });
+    } catch (err: any) {
+      console.error(err);
+      return res.status(400).json({
+        isSuccess: false,
+        message: err.message || "Something went wrong",
+      });
+    }
+  }
+
+  @route("/social-media/delete/:id")
+  @before([verifyAuthorization, new VerifyTokenMiddleware().verifyToken])
+  @DELETE()
+  async deleteSocialMedia(req: Request, res: Response) {
+    try {
+      const id = Number(req.params.id);
+      await this.usersService.deleteSocialMedia(id);
+
+      return res.json({ isSuccess: true, message: "Social Media deleted" });
+    } catch (err: any) {
+      return res.status(400).json({ isSuccess: false, message: err.message });
+    }
+  }
+
   // =======================================================================  ROLE PAGE MAPPING =======================================================================
 
   // ----- GET ROLE -----
