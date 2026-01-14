@@ -1990,6 +1990,53 @@ export default class UsersController extends BaseController {
     }
   }
 
+  @route("/social-media/create")
+  @before([
+    verifyAuthorization,
+    new VerifyTokenMiddleware().verifyToken,
+    upload.fields([{ name: "image", maxCount: 1 }]),
+  ])
+  @POST()
+  async createSocialMedia(req: Request, res: Response) {
+    try {
+      const user = (req as any).user;
+      const adminId = user.roleId;
+
+      const body: any = req.body;
+      const files = (req as any).files;
+
+      const image = files?.image?.[0];
+
+      body.image_url = image ? `uploads/${image.filename}` : null;
+
+      if (!body.title) {
+        return res
+          .status(400)
+          .json({ isSuccess: false, message: "Title is required" });
+      }
+
+      // image path
+      body.image = files ? `uploads/${files.filename}` : null;
+
+      body.created_by = adminId;
+      body.updated_by = adminId;
+
+      const result = await this.usersService.createSocialMedia(body);
+
+      return res.json({
+        isSuccess: true,
+        message: "Social Media created successfully",
+        data: result,
+      });
+    } catch (err: any) {
+      console.error(err);
+      return res.status(400).json({
+        isSuccess: false,
+        message: err.message || "Something went wrong",
+      });
+    }
+  }
+
   // =======================================================================  ROLE PAGE MAPPING =======================================================================
 
   // ----- GET ROLE -----

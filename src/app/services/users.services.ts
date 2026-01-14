@@ -1049,6 +1049,11 @@ export default class UsersService extends BaseService {
     return socialMedia;
   }
 
+   async createSocialMedia(data: any) {
+    data.slug = await this.generateUniqueSlug(data.title);
+    return await this.usersRepository.createSocialMedia(data);
+  }
+
   // =======================================================================  ROLE PAGE MAPPING =======================================================================
 
   async getRole() {
