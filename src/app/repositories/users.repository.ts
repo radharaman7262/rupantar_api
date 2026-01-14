@@ -2015,6 +2015,40 @@ export default class UserRepository extends CommonRepository<UsersModel> {
     return result.affectedRows > 0;
   }
 
+  async socialMediaStatusUpdate(
+    id: number,
+    status: number,
+    updated_by: number
+  ): Promise<any> {
+    try {
+      let query = "";
+      let values: any[] = [];
+      const conn = await this.db.connectMysql();
+
+      if (status === 3) {
+        const [rows]: any = await conn.execute(
+          "SELECT COUNT(*) AS count FROM social_media_master WHERE status = 3"
+        );
+        console.log(rows[0].count);
+
+        if (rows[0].count >= 1) {
+          throw new Error("Only 1 social media item can have active status");
+        }
+      }
+
+      query = `UPDATE social_media_master SET status = ?, updatedBy = ? WHERE id = ?`;
+      values = [status, updated_by, id];
+
+      return this.db.connectMysql().then(async (connection) => {
+        const [result] = await connection.execute(query, values);
+        return result;
+      });
+    } catch (error) {
+      console.log(error);
+      throw error;
+    }
+  }
+
   // =======================================================================  ROLE PAGE MAPPING =======================================================================
 
   async getRole() {
