@@ -6,6 +6,8 @@ import bcrypt from "bcrypt";
 import { error } from "console";
 import nodemailer from "nodemailer";
 import "dotenv/config";
+import * as crypto from "crypto";
+
 import { page } from "./enum";
 
 export default class UsersService extends BaseService {
@@ -1047,6 +1049,11 @@ export default class UsersService extends BaseService {
     return socialMedia;
   }
 
+   async createSocialMedia(data: any) {
+    data.slug = await this.generateUniqueSlug(data.title);
+    return await this.usersRepository.createSocialMedia(data);
+  }
+
   // =======================================================================  ROLE PAGE MAPPING =======================================================================
 
   async getRole() {
@@ -1065,5 +1072,106 @@ export default class UsersService extends BaseService {
 
   async createRolePageMapping(data: any) {
     return await this.usersRepository.createRolePageMapping(data);
+  }
+
+  generateStrongPassword(length = 8): string {
+    const upper = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+    const lower = "abcdefghijklmnopqrstuvwxyz";
+    const numbers = "0123456789";
+    const special = "@#$!%*?&";
+    const alphabets = upper + lower;
+
+    if (length < 3) {
+      throw new Error("Password length must be at least 3");
+    }
+
+    // Mandatory characters (ONLY ONE of each)
+    const chars = [
+      upper[crypto.randomInt(0, upper.length)], // 1 Capital
+      numbers[crypto.randomInt(0, numbers.length)], // 1 Number
+      special[crypto.randomInt(0, special.length)], // 1 Special
+    ];
+
+    // Remaining characters: ONLY alphabets
+    const remainingLength = length - chars.length;
+
+    for (let i = 0; i < remainingLength; i++) {
+      chars.push(alphabets[crypto.randomInt(0, alphabets.length)]);
+    }
+
+    // Shuffle to avoid predictable pattern
+    for (let i = chars.length - 1; i > 0; i--) {
+      const j = crypto.randomInt(0, i + 1);
+      [chars[i], chars[j]] = [chars[j], chars[i]];
+    }
+
+    return chars.join("");
+  }
+
+  async sendUserCredentialsEmail(
+    email: string,
+    username: string,
+    password: string
+  ) {
+    const subject = "Your Account Credentials";
+
+    const emailBody = `
+    <p>Hello,</p>
+
+    <p>Your account has been created successfully.</p>
+
+    <p><b>Username:</b> ${username}</p>
+    <p><b>Password:</b> ${password}</p>
+
+    <p>Please change your password after your first login.</p>
+
+    <br/>
+    <p>Regards,<br/>Rupantar Team</p>
+  `;
+
+    await this.sendEmail(email, subject, emailBody);
+  }
+  async createUser(data: any) {
+    data.username = data.username;
+
+    if (!data.username || !data.email || !data.roleId) {
+      throw {
+        status: 400,
+        message: "Required fields missing",
+      };
+    }
+
+    if (/\s/.test(data.username)) {
+      throw {
+        status: 400,
+        message: "Username must not contain whitespace",
+      };
+    }
+
+    const plainPassword = this.generateStrongPassword(8);
+
+    const hashedPassword = await bcrypt.hash(plainPassword, 10);
+
+    const token = crypto.randomBytes(32).toString("hex");
+
+    const userData = {
+      ...data,
+      password: hashedPassword,
+      token,
+    };
+
+    const result = await this.usersRepository.createUser(userData);
+
+    await this.sendUserCredentialsEmail(
+      data.email,
+      data.username,
+      plainPassword
+    );
+
+    return result;
+  }
+
+  async deleteUser(id: number) {
+    return await this.usersRepository.deleteUser(id);
   }
 }

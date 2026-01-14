@@ -1906,9 +1906,39 @@ export default class UserRepository extends CommonRepository<UsersModel> {
   async getSocialMedia() {
     const conn = await this.db.connectMysql();
     const [pages]: any = await conn.execute(
-      `SELECT * FROM social_media_master ORDER BY id`
+      `SELECT * FROM social_media_master ORDER BY id desc`
     );
     return pages;
+  }
+
+  async createSocialMedia(data: any) {
+    const sql = `
+    INSERT INTO social_media_master 
+    (title, subtitle, description, image_url, url, status, createdBy, updatedBy, alt_img)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `;
+
+    const values = [
+      data.title,
+      data.subtitle,
+      data.description,
+      data.image_url, // <- e.g. /uploads/blog-123.png
+      data.url,
+      data.status || 1,
+      data.created_by,
+      data.updated_by ?? null,
+      data.alt_img,
+    ];
+
+    const conn = await this.db.connectMysql();
+    const [result]: any = await conn.execute(sql, values);
+
+    const [rows]: any = await conn.execute(
+      "SELECT * FROM social_media_master WHERE id = ?",
+      [result.insertId]
+    );
+
+    return rows[0];
   }
 
   // =======================================================================  ROLE PAGE MAPPING =======================================================================
@@ -1963,7 +1993,6 @@ export default class UserRepository extends CommonRepository<UsersModel> {
   }
 
   // ---------- CREATE ----------
-  // users.repository.ts
   async createRolePageMapping(data: any) {
     const conn = await this.db.connectMysql();
 
@@ -1997,5 +2026,43 @@ export default class UserRepository extends CommonRepository<UsersModel> {
     );
 
     return rows[0];
+  }
+
+  // ---------- CREATE USER ----------
+  async createUser(data: any) {
+    const conn = await this.db.connectMysql();
+
+    const insertSql = `
+    INSERT INTO usermaster
+    (roleId, userTypeId, fullName, email, phone, password, isEmailSent, status, token, createdBy, updatedBy)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `;
+
+    const values = [
+      data.roleId,
+      data.userTypeId || 1,
+      data.username,
+      data.email,
+      data.phone || 9999999999,
+      data.password,
+      data.isEmailSent || 1,
+      data.status || 1,
+      data.token,
+      data.createdBy,
+      data.updatedBy,
+    ];
+
+    const [result]: any = await conn.execute(insertSql, values);
+
+    return result;
+  }
+
+  async deleteUser(id: number) {
+    const conn = await this.db.connectMysql();
+
+    const sql = `DELETE FROM usermaster WHERE id = ?`;
+    const [result]: any = await conn.execute(sql, [id]);
+
+    return result.affectedRows > 0;
   }
 }
