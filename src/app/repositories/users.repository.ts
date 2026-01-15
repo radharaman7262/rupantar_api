@@ -1906,7 +1906,7 @@ export default class UserRepository extends CommonRepository<UsersModel> {
   async getSocialMedia() {
     const conn = await this.db.connectMysql();
     const [pages]: any = await conn.execute(
-      `SELECT *, ct.name  FROM social_media_master sm
+      `SELECT *, ct.name as category_type_name FROM social_media_master sm
        INNER JOIN category_type_master ct ON sm.category_type_id = ct.id 
        ORDER BY sm.id desc`
     );
