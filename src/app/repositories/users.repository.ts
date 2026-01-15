@@ -1964,6 +1964,14 @@ export default class UserRepository extends CommonRepository<UsersModel> {
   }
 
   async updateSocialMedia(id: number, data: any) {
+    const connection = await this.db.connectMysql();
+
+    const [deactivatingRows]: any = await connection.execute(
+      `UPDATE social_media_master 
+        set status = 1
+        where status = 3;`
+    );
+
     const conn = await this.db.connectMysql();
 
     // 1️⃣ Fetch existing row to know old image
@@ -2003,7 +2011,7 @@ export default class UserRepository extends CommonRepository<UsersModel> {
       data.description ?? null,
       data.image_url,
       data.url,
-      data.status || 1,
+      data.status || 3,
       data.updated_by,
       data.alt_img,
       data.category_type_id || 6,
