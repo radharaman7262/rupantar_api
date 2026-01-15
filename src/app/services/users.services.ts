@@ -1076,6 +1076,22 @@ export default class UsersService extends BaseService {
     return await this.usersRepository.deleteSocialMedia(id);
   }
 
+  async socialMediaStatusUpdate(
+    id: number,
+    status: number,
+    updated_by: number
+  ) {
+    try {
+      return await this.usersRepository.socialMediaStatusUpdate(
+        id,
+        status,
+        updated_by
+      );
+    } catch (error) {
+      throw error;
+    }
+  }
+
   // =======================================================================  ROLE PAGE MAPPING =======================================================================
 
   async getRole() {

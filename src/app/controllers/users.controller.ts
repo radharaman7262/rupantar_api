@@ -2108,6 +2108,37 @@ export default class UsersController extends BaseController {
     }
   }
 
+  @route("/social-media/:id/:status")
+  @before([verifyAuthorization, new VerifyTokenMiddleware().verifyToken])
+  @PUT()
+  async socialMediaStatusUpdate(req: Request, res: Response) {
+    try {
+      const id = Number(req.params.id);
+
+      const user = (req as any).user;
+      const updated_by = user.roleId;
+
+      const status = Number(req.params.status);
+
+      const result = await this.usersService.socialMediaStatusUpdate(
+        id,
+        status,
+        updated_by
+      );
+
+      return res.json({
+        isSuccess: true,
+        message: "Status updated",
+        data: result,
+      });
+    } catch (error: any) {
+      return res.status(400).json({
+        isSuccess: false,
+        message: error.message,
+      });
+    }
+  }
+
   // =======================================================================  ROLE PAGE MAPPING =======================================================================
 
   // ----- GET ROLE -----
