@@ -1906,16 +1906,26 @@ export default class UserRepository extends CommonRepository<UsersModel> {
   async getSocialMedia() {
     const conn = await this.db.connectMysql();
     const [pages]: any = await conn.execute(
-      `SELECT * FROM social_media_master ORDER BY id desc`
+      `SELECT *, ct.name  FROM social_media_master sm
+       INNER JOIN category_type_master ct ON sm.category_type_id = ct.id 
+       ORDER BY sm.id desc`
     );
     return pages;
   }
 
   async createSocialMedia(data: any) {
+    const connection = await this.db.connectMysql();
+
+    const [deactivatingRows]: any = await connection.execute(
+      `UPDATE social_media_master 
+        set status = 1
+        where status = 3;`
+    );
+
     const sql = `
     INSERT INTO social_media_master 
-    (title, subtitle, description, image_url, url, status, createdBy, updatedBy, alt_img)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+    (title, subtitle, description, image_url, url, status, createdBy, updatedBy, alt_img, category_type_id)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `;
 
     const values = [
@@ -1924,10 +1934,11 @@ export default class UserRepository extends CommonRepository<UsersModel> {
       data.description ?? null,
       data.image_url, // <- e.g. /uploads/blog-123.png
       data.url,
-      data.status || 1,
+      data.status || 3,
       data.created_by,
       data.updated_by ?? null,
       data.alt_img,
+      data.category_type_id || 6,
     ];
 
     const conn = await this.db.connectMysql();
@@ -1944,7 +1955,9 @@ export default class UserRepository extends CommonRepository<UsersModel> {
   async getSocialMediaById(id: number) {
     const conn = await this.db.connectMysql();
     const [rows]: any = await conn.execute(
-      "SELECT * FROM social_media_master WHERE id = ?",
+      `SELECT *, ct.name  FROM social_media_master sm
+       INNER JOIN category_type_master ct ON sm.category_type_id = ct.id
+       WHERE sm.id = ?`,
       [id]
     );
     return rows[0] || null;
@@ -1980,7 +1993,7 @@ export default class UserRepository extends CommonRepository<UsersModel> {
 
     const sql = `
     UPDATE social_media_master 
-    SET title = ?, subtitle = ?, description = ?, image_url = ?, url = ?, status = ?, updatedBy = ?, alt_img = ?
+    SET title = ?, subtitle = ?, description = ?, image_url = ?, url = ?, status = ?, updatedBy = ?, alt_img = ?, category_type_id = ?
     WHERE id = ?
   `;
 
@@ -1993,6 +2006,7 @@ export default class UserRepository extends CommonRepository<UsersModel> {
       data.status || 1,
       data.updated_by,
       data.alt_img,
+      data.category_type_id || 6,
       id,
     ];
 
