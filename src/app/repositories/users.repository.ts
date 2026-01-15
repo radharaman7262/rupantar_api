@@ -3,7 +3,7 @@
 import { clearGlobalAppDefaultCred } from "firebase-admin/lib/app/credential-factory";
 import UsersModel from "../models/users.model";
 import CommonRepository from "./common.repository";
-import { statsArray } from "../services/enum";
+import { page, statsArray } from "../services/enum";
 import { ziiei_blogs_casestudy } from "../services/enum";
 import "dotenv/config";
 import fs from "fs";
@@ -1906,28 +1906,39 @@ export default class UserRepository extends CommonRepository<UsersModel> {
   async getSocialMedia() {
     const conn = await this.db.connectMysql();
     const [pages]: any = await conn.execute(
-      `SELECT * FROM social_media_master ORDER BY id desc`
+      `SELECT sm.*, ct.name as category_type_name FROM social_media_master sm
+       INNER JOIN category_type_master ct ON sm.category_type_id = ct.id
+       ORDER BY sm.id desc`
     );
     return pages;
   }
 
   async createSocialMedia(data: any) {
+    const connection = await this.db.connectMysql();
+
+    const [deactivatingRows]: any = await connection.execute(
+      `UPDATE social_media_master 
+        set status = 1
+        where status = 3;`
+    );
+
     const sql = `
     INSERT INTO social_media_master 
-    (title, subtitle, description, image_url, url, status, createdBy, updatedBy, alt_img)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+    (title, subtitle, description, image_url, url, status, createdBy, updatedBy, alt_img, category_type_id)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `;
 
     const values = [
       data.title,
       data.subtitle,
-      data.description,
+      data.description ?? null,
       data.image_url, // <- e.g. /uploads/blog-123.png
       data.url,
-      data.status || 1,
+      data.status || 3,
       data.created_by,
       data.updated_by ?? null,
       data.alt_img,
+      data.category_type_id || 6,
     ];
 
     const conn = await this.db.connectMysql();
@@ -1939,6 +1950,117 @@ export default class UserRepository extends CommonRepository<UsersModel> {
     );
 
     return rows[0];
+  }
+
+  async getSocialMediaById(id: number) {
+    const conn = await this.db.connectMysql();
+    const [rows]: any = await conn.execute(
+      `SELECT *, ct.name  FROM social_media_master sm
+       INNER JOIN category_type_master ct ON sm.category_type_id = ct.id
+       WHERE sm.id = ?`,
+      [id]
+    );
+    return rows[0] || null;
+  }
+
+  async updateSocialMedia(id: number, data: any) {
+    const conn = await this.db.connectMysql();
+
+    // 1️⃣ Fetch existing row to know old image
+    const [oldRows]: any = await conn.execute(
+      "SELECT image_url FROM social_media_master WHERE id = ?",
+      [id]
+    );
+
+    const oldImage = oldRows[0]?.image_url || null;
+
+    // 2️⃣ If no new image passed, keep old image
+    if (!data.image_url) {
+      data.image_url = oldImage;
+    }
+
+    // 3️⃣ If new image uploaded & path changed → delete old file
+    if (data.image_url && oldImage && data.image_url !== oldImage) {
+      const fullPath = path.join(__dirname, "../../", oldImage); // adjust if needed
+      try {
+        if (fs.existsSync(fullPath)) {
+          fs.unlinkSync(fullPath);
+        }
+      } catch (err) {
+        console.error("Error deleting old social media image:", err);
+      }
+    }
+
+    const sql = `
+    UPDATE social_media_master 
+    SET title = ?, subtitle = ?, description = ?, image_url = ?, url = ?, status = ?, updatedBy = ?, alt_img = ?, category_type_id = ?
+    WHERE id = ?
+  `;
+
+    const values = [
+      data.title,
+      data.subtitle,
+      data.description ?? null,
+      data.image_url,
+      data.url,
+      data.status || 1,
+      data.updated_by,
+      data.alt_img,
+      data.category_type_id || 6,
+      id,
+    ];
+
+    await conn.execute(sql, values);
+
+    const [rows]: any = await conn.execute(
+      "SELECT * FROM social_media_master WHERE id = ?",
+      [id]
+    );
+
+    return rows[0];
+  }
+
+  async deleteSocialMedia(id: number) {
+    const conn = await this.db.connectMysql();
+
+    const sql = `DELETE FROM social_media_master WHERE id = ?`;
+    const [result]: any = await conn.execute(sql, [id]);
+
+    return result.affectedRows > 0;
+  }
+
+  async socialMediaStatusUpdate(
+    id: number,
+    status: number,
+    updated_by: number
+  ): Promise<any> {
+    try {
+      let query = "";
+      let values: any[] = [];
+      const conn = await this.db.connectMysql();
+
+      if (status === 3) {
+        const [rows]: any = await conn.execute(
+          "SELECT COUNT(*) AS count FROM social_media_master WHERE status = 3"
+        );
+        console.log(rows[0].count);
+
+        if (rows[0].count >= 1) {
+          throw new Error("Only 1 social media item can have active status");
+        }
+      }
+
+      query = `UPDATE social_media_master SET status = ?, updatedBy = ? WHERE id = ?`;
+      values = [status, updated_by, id];
+
+      return this.db.connectMysql().then(async (connection) => {
+        const [result] = await connection.execute(query, values);
+        return result;
+      });
+    } catch (error) {
+      console.log(error);
+      throw error;
+    }
   }
 
   // =======================================================================  ROLE PAGE MAPPING =======================================================================

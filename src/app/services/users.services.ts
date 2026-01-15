@@ -1049,9 +1049,47 @@ export default class UsersService extends BaseService {
     return socialMedia;
   }
 
-   async createSocialMedia(data: any) {
+  async createSocialMedia(data: any) {
     data.slug = await this.generateUniqueSlug(data.title);
     return await this.usersRepository.createSocialMedia(data);
+  }
+
+  async getSocialMediaById(id: number) {
+    const socialMedia = await this.usersRepository.getSocialMediaById(id);
+
+    if (!socialMedia) return null;
+
+    const imageURL = process.env.IMAGE_URL || "";
+
+    if (socialMedia.image_url) {
+      socialMedia.image_url = imageURL + socialMedia.image_url;
+    }
+
+    return socialMedia;
+  }
+
+  async updateSocialMedia(id: number, data: any) {
+    return await this.usersRepository.updateSocialMedia(id, data);
+  }
+
+  async deleteSocialMedia(id: number) {
+    return await this.usersRepository.deleteSocialMedia(id);
+  }
+
+  async socialMediaStatusUpdate(
+    id: number,
+    status: number,
+    updated_by: number
+  ) {
+    try {
+      return await this.usersRepository.socialMediaStatusUpdate(
+        id,
+        status,
+        updated_by
+      );
+    } catch (error) {
+      throw error;
+    }
   }
 
   // =======================================================================  ROLE PAGE MAPPING =======================================================================
