@@ -1744,8 +1744,8 @@ export default class UserRepository extends CommonRepository<UsersModel> {
   async createNews(data: any) {
     const sql = `
     INSERT INTO news_master 
-    (title, description, slug, image_url, banner_image_url, status, created_by, updated_by, meta_title, keywords, meta_desription, quotes_words,author_name,alt_img,alt_banner_img, category_type, video_url)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    (title, description, slug, image_url, banner_image_url, status, created_by, updated_by, meta_title, keywords, meta_desription, quotes_words,author_name,alt_img,alt_banner_img, category_type, video_url, subtitle)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `;
 
     const values = [
@@ -1760,13 +1760,13 @@ export default class UserRepository extends CommonRepository<UsersModel> {
       data.meta_title,
       data.keywords,
       data.meta_desription,
-      ,
       data.quotes_words,
       data.author_name,
       data.alt_img,
-      data.alt_banner_img,
+      data.alt_banner_img ?? null,
       data.category_type,
       data.video_url ?? null,
+      data.subtitle,
     ];
 
     const conn = await this.db.connectMysql();
@@ -1834,8 +1834,7 @@ export default class UserRepository extends CommonRepository<UsersModel> {
     UPDATE news_master 
     SET 
         title = ?, 
-        description = ?, 
-        slug = ?, 
+        description = ?,
         image_url = ?, 
         banner_image_url = ?, 
         status = ?, 
@@ -1848,14 +1847,14 @@ export default class UserRepository extends CommonRepository<UsersModel> {
         alt_img = ?,
         alt_banner_img = ?,
         category_type = ?,
-        video_url = ?
+        video_url = ?,
+        subtitle = ?
     WHERE id = ?
   `;
 
     const values = [
       data.title,
       data.description,
-      data.slug,
       data.image_url,
       data.banner_image_url ?? null,
       data.status,
@@ -1866,9 +1865,10 @@ export default class UserRepository extends CommonRepository<UsersModel> {
       data.quotes_words,
       data.author_name,
       data.alt_img,
-      data.alt_banner_img,
+      data.alt_banner_img ?? null,
       data.category_type,
       data.video_url ?? null,
+      data.subtitle,
       id,
     ];
 

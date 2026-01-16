@@ -1947,7 +1947,6 @@ export default class UsersController extends BaseController {
       body.updated_by = adminId;
 
       const result = await this.usersService.updateNews(id, body);
-      console.log(result);
 
       return res.json({
         isSuccess: true,
