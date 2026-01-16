@@ -1112,6 +1112,10 @@ export default class UsersService extends BaseService {
     return await this.usersRepository.createRolePageMapping(data);
   }
 
+  async getUser() {
+    return await this.usersRepository.getUser();
+  }
+
   generateStrongPassword(length = 8): string {
     const upper = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
     const lower = "abcdefghijklmnopqrstuvwxyz";
@@ -1160,8 +1164,6 @@ export default class UsersService extends BaseService {
 
     <p><b>Username:</b> ${username}</p>
     <p><b>Password:</b> ${password}</p>
-
-    <p>Please change your password after your first login.</p>
 
     <br/>
     <p>Regards,<br/>Rupantar Team</p>

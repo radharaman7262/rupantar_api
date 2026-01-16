@@ -2087,7 +2087,8 @@ export default class UserRepository extends CommonRepository<UsersModel> {
         rm.id AS roleId,
         rm.name AS roleName,
         pm.id AS pageId,
-        pm.name AS pageName
+        pm.name AS pageName,
+        pm.slug AS slug
       FROM rolepagemapping rpm
       INNER JOIN rolemaster rm ON rm.id = rpm.roleId
       INNER JOIN page_master pm ON pm.id = rpm.pageId
@@ -2107,6 +2108,7 @@ export default class UserRepository extends CommonRepository<UsersModel> {
       roleMap[row.roleId].permissions.push({
         pageId: String(row.pageId),
         pageName: row.pageName,
+        slug: row.slug,
       });
     });
 
@@ -2156,6 +2158,17 @@ export default class UserRepository extends CommonRepository<UsersModel> {
     );
 
     return rows[0];
+  }
+
+  // ---------- GET USER ----------
+  async getUser() {
+    const conn = await this.db.connectMysql();
+    const [rows]: any = await conn.execute(
+      `SELECT um.id, um.roleID, rm.name as role, um.fullName, um.email FROM usermaster um
+      INNER JOIN rolemaster rm ON rm.id = um.roleId
+      ORDER BY id;`
+    );
+    return rows;
   }
 
   // ---------- CREATE USER ----------
