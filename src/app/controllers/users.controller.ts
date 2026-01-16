@@ -2208,6 +2208,19 @@ export default class UsersController extends BaseController {
     }
   }
 
+  // ----- GET USER -----
+  @route("/sub-user")
+  @GET()
+  async getUser(req: Request, res: Response) {
+    try {
+      const data = await this.usersService.getUser();
+
+      return res.json({ isSuccess: true, data });
+    } catch (err: any) {
+      return res.status(400).json({ isSuccess: false, message: err.message });
+    }
+  }
+
   // ----- CREATE USER -----
   @route("/sub-user/create")
   @before([verifyAuthorization, new VerifyTokenMiddleware().verifyToken])
