@@ -2128,14 +2128,26 @@ export default class UserRepository extends CommonRepository<UsersModel> {
   async createRolePageMapping(data: any) {
     const conn = await this.db.connectMysql();
 
-    await conn.execute(
-      `
-    DELETE FROM rolepagemapping
-    WHERE roleId = ? AND pageId = ?
-    `,
+    // Check if mapping exists
+    const [rows]: any = await conn.execute(
+      `SELECT id FROM rolepagemapping WHERE roleId = ? AND pageId = ?`,
       [data.roleId, data.pageId]
     );
 
+    // If exists → DELETE
+    if (rows.length > 0) {
+      await conn.execute(
+        `DELETE FROM rolepagemapping WHERE roleId = ? AND pageId = ?`,
+        [data.roleId, data.pageId]
+      );
+      return {
+        action: "Deleted",
+        roleId: data.roleId,
+        pageId: data.pageId,
+      };
+    }
+
+    // If not exists → INSERT
     const insertSql = `
     INSERT INTO rolepagemapping
     (roleId, pageId, status, createdBy, updatedBy)
@@ -2145,19 +2157,22 @@ export default class UserRepository extends CommonRepository<UsersModel> {
     const values = [
       data.roleId,
       data.pageId,
-      data.status,
+      data.status ?? 1,
       data.createdBy,
       data.updatedBy,
     ];
 
     const [result]: any = await conn.execute(insertSql, values);
 
-    const [rows]: any = await conn.execute(
+    const [inserted]: any = await conn.execute(
       `SELECT * FROM rolepagemapping WHERE id = ?`,
       [result.insertId]
     );
 
-    return rows[0];
+    return {
+      action: "Inserted",
+      data: inserted[0],
+    };
   }
 
   // ---------- GET USER ----------
