@@ -1401,8 +1401,8 @@ export default class UserRepository extends CommonRepository<UsersModel> {
   async createBlog(data: any) {
     const sql = `
     INSERT INTO blog_master 
-    (category_Id, title, description, slug, view_count, image_url, banner_image_url, status, created_by, updated_by, meta_title, keywords, meta_desription,category_type_id, pdf_url, video_url, alt_img, alt_banner_img,subtitle)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    (category_Id, title, description, slug, view_count, image_url, banner_image_url, status, created_by, updated_by, meta_title, keywords, meta_desription,category_type_id, pdf_url, video_url, alt_img, alt_banner_img, subtitle, quotes_words, author_name)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `;
 
     const values = [
@@ -1425,6 +1425,8 @@ export default class UserRepository extends CommonRepository<UsersModel> {
       data.alt_img,
       data.alt_banner_img,
       data.subtitle,
+      data.quotes_words,
+      data.author_name,
     ];
 
     const conn = await this.db.connectMysql();
@@ -1505,7 +1507,9 @@ export default class UserRepository extends CommonRepository<UsersModel> {
         category_type_id = ?,
         alt_img = ?,
         alt_banner_img = ?,
-        subtitle = ?
+        subtitle = ?,
+        quotes_words = ?,
+        author_name = ?
     WHERE id = ?
   `;
 
@@ -1527,6 +1531,8 @@ export default class UserRepository extends CommonRepository<UsersModel> {
       data.alt_img,
       data.alt_banner_img,
       data.subtitle,
+      data.quotes_words,
+      data.author_name,
       id,
     ];
 
@@ -1744,8 +1750,8 @@ export default class UserRepository extends CommonRepository<UsersModel> {
   async createNews(data: any) {
     const sql = `
     INSERT INTO news_master 
-    (title, description, slug, image_url, banner_image_url, status, created_by, updated_by, meta_title, keywords, meta_desription, quotes_words,author_name,alt_img,alt_banner_img, category_type, video_url)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    (title, description, slug, image_url, banner_image_url, status, created_by, updated_by, meta_title, keywords, meta_desription, quotes_words,author_name,alt_img,alt_banner_img, category_type, video_url, subtitle)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `;
 
     const values = [
@@ -1760,13 +1766,13 @@ export default class UserRepository extends CommonRepository<UsersModel> {
       data.meta_title,
       data.keywords,
       data.meta_desription,
-      ,
       data.quotes_words,
       data.author_name,
       data.alt_img,
-      data.alt_banner_img,
+      data.alt_banner_img ?? null,
       data.category_type,
       data.video_url ?? null,
+      data.subtitle,
     ];
 
     const conn = await this.db.connectMysql();
@@ -1834,8 +1840,7 @@ export default class UserRepository extends CommonRepository<UsersModel> {
     UPDATE news_master 
     SET 
         title = ?, 
-        description = ?, 
-        slug = ?, 
+        description = ?,
         image_url = ?, 
         banner_image_url = ?, 
         status = ?, 
@@ -1848,14 +1853,14 @@ export default class UserRepository extends CommonRepository<UsersModel> {
         alt_img = ?,
         alt_banner_img = ?,
         category_type = ?,
-        video_url = ?
+        video_url = ?,
+        subtitle = ?
     WHERE id = ?
   `;
 
     const values = [
       data.title,
       data.description,
-      data.slug,
       data.image_url,
       data.banner_image_url ?? null,
       data.status,
@@ -1866,9 +1871,10 @@ export default class UserRepository extends CommonRepository<UsersModel> {
       data.quotes_words,
       data.author_name,
       data.alt_img,
-      data.alt_banner_img,
+      data.alt_banner_img ?? null,
       data.category_type,
       data.video_url ?? null,
+      data.subtitle,
       id,
     ];
 
@@ -1964,6 +1970,14 @@ export default class UserRepository extends CommonRepository<UsersModel> {
   }
 
   async updateSocialMedia(id: number, data: any) {
+    const connection = await this.db.connectMysql();
+
+    const [deactivatingRows]: any = await connection.execute(
+      `UPDATE social_media_master 
+        set status = 1
+        where status = 3;`
+    );
+
     const conn = await this.db.connectMysql();
 
     // 1️⃣ Fetch existing row to know old image
@@ -2003,7 +2017,7 @@ export default class UserRepository extends CommonRepository<UsersModel> {
       data.description ?? null,
       data.image_url,
       data.url,
-      data.status || 1,
+      data.status || 3,
       data.updated_by,
       data.alt_img,
       data.category_type_id || 6,
@@ -2079,7 +2093,8 @@ export default class UserRepository extends CommonRepository<UsersModel> {
         rm.id AS roleId,
         rm.name AS roleName,
         pm.id AS pageId,
-        pm.name AS pageName
+        pm.name AS pageName,
+        pm.slug AS slug
       FROM rolepagemapping rpm
       INNER JOIN rolemaster rm ON rm.id = rpm.roleId
       INNER JOIN page_master pm ON pm.id = rpm.pageId
@@ -2099,6 +2114,7 @@ export default class UserRepository extends CommonRepository<UsersModel> {
       roleMap[row.roleId].permissions.push({
         pageId: String(row.pageId),
         pageName: row.pageName,
+        slug: row.slug,
       });
     });
 
@@ -2118,14 +2134,26 @@ export default class UserRepository extends CommonRepository<UsersModel> {
   async createRolePageMapping(data: any) {
     const conn = await this.db.connectMysql();
 
-    await conn.execute(
-      `
-    DELETE FROM rolepagemapping
-    WHERE roleId = ? AND pageId = ?
-    `,
+    // Check if mapping exists
+    const [rows]: any = await conn.execute(
+      `SELECT id FROM rolepagemapping WHERE roleId = ? AND pageId = ?`,
       [data.roleId, data.pageId]
     );
 
+    // If exists → DELETE
+    if (rows.length > 0) {
+      await conn.execute(
+        `DELETE FROM rolepagemapping WHERE roleId = ? AND pageId = ?`,
+        [data.roleId, data.pageId]
+      );
+      return {
+        action: "Deleted",
+        roleId: data.roleId,
+        pageId: data.pageId,
+      };
+    }
+
+    // If not exists → INSERT
     const insertSql = `
     INSERT INTO rolepagemapping
     (roleId, pageId, status, createdBy, updatedBy)
@@ -2135,19 +2163,33 @@ export default class UserRepository extends CommonRepository<UsersModel> {
     const values = [
       data.roleId,
       data.pageId,
-      data.status,
+      data.status ?? 1,
       data.createdBy,
       data.updatedBy,
     ];
 
     const [result]: any = await conn.execute(insertSql, values);
 
-    const [rows]: any = await conn.execute(
+    const [inserted]: any = await conn.execute(
       `SELECT * FROM rolepagemapping WHERE id = ?`,
       [result.insertId]
     );
 
-    return rows[0];
+    return {
+      action: "Inserted",
+      data: inserted[0],
+    };
+  }
+
+  // ---------- GET USER ----------
+  async getUser() {
+    const conn = await this.db.connectMysql();
+    const [rows]: any = await conn.execute(
+      `SELECT um.id, um.roleID, rm.name as role, um.fullName, um.email FROM usermaster um
+      INNER JOIN rolemaster rm ON rm.id = um.roleId
+      ORDER BY id;`
+    );
+    return rows;
   }
 
   // ---------- CREATE USER ----------
