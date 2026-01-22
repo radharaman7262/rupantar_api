@@ -10,6 +10,7 @@ import fs from "fs";
 import path from "path";
 import { error } from "console";
 import { NOTFOUND } from "dns";
+import { create } from "domain";
 export default class UserRepository extends CommonRepository<UsersModel> {
   public db: any;
   constructor(database) {
@@ -1346,7 +1347,7 @@ export default class UserRepository extends CommonRepository<UsersModel> {
     // SORTING SUPPORT
     // ---------------------------------
 
-    let sortColumn = "b.created_At"; // default
+    let sortColumn = "b.published_At"; // default
     let sortOrder = "DESC"; // default
 
     const allowedSort = ["id", "created_At", "view_count"];
@@ -1399,10 +1400,16 @@ export default class UserRepository extends CommonRepository<UsersModel> {
 
   // ---------- CREATE ----------
   async createBlog(data: any) {
+    if (data.status == 1 || data.status == 3) {
+      data.published_At = new Date();
+    } else {
+      data.published_At = null;
+    }
+
     const sql = `
     INSERT INTO blog_master 
-    (category_Id, title, description, slug, view_count, image_url, banner_image_url, status, created_by, updated_by, meta_title, keywords, meta_desription,category_type_id, pdf_url, video_url, alt_img, alt_banner_img, subtitle, quotes_words, author_name)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    (category_Id, title, description, slug, view_count, image_url, banner_image_url, status, created_by, updated_by, meta_title, keywords, meta_desription,category_type_id, pdf_url, video_url, alt_img, alt_banner_img, subtitle, quotes_words, author_name, published_At)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `;
 
     const values = [
@@ -1427,6 +1434,7 @@ export default class UserRepository extends CommonRepository<UsersModel> {
       data.subtitle,
       data.quotes_words,
       data.author_name,
+      data.published_At,
     ];
 
     const conn = await this.db.connectMysql();
@@ -1446,13 +1454,20 @@ export default class UserRepository extends CommonRepository<UsersModel> {
 
     // 1️⃣ Fetch existing row to know old image
     const [oldRows]: any = await conn.execute(
-      "SELECT image_url, banner_image_url, pdf_url FROM blog_master WHERE id = ?",
+      "SELECT image_url, banner_image_url, pdf_url, status, published_At FROM blog_master WHERE id = ?",
       [id]
     );
 
     const oldImage = oldRows[0]?.image_url || null;
     const oldBannerImage = oldRows[0]?.banner_image_url || null;
     const oldPdf = oldRows[0]?.pdf_url || null;
+    const oldStatus = oldRows[0]?.status || null;
+
+    if ((data.status == 1 || data.status == 3) && oldStatus == 4) {
+      data.published_At = new Date();
+    } else {
+      data.published_At = oldRows[0]?.published_At;
+    }
 
     // 2️⃣ If no new image passed, keep old image
     if (!data.image_url) {
@@ -1509,7 +1524,8 @@ export default class UserRepository extends CommonRepository<UsersModel> {
         alt_banner_img = ?,
         subtitle = ?,
         quotes_words = ?,
-        author_name = ?
+        author_name = ?,
+        published_At = ?
     WHERE id = ?
   `;
 
@@ -1533,6 +1549,7 @@ export default class UserRepository extends CommonRepository<UsersModel> {
       data.subtitle,
       data.quotes_words,
       data.author_name,
+      data.published_At,
       id,
     ];
 
@@ -1629,7 +1646,7 @@ export default class UserRepository extends CommonRepository<UsersModel> {
 
     const params: any[] = [];
 
-    let sortColumn = "n.created_At"; // default
+    let sortColumn = "n.published_At"; // default
     let sortOrder = "DESC"; // default
 
     const allowedSort = ["id", "created_At"];
@@ -1748,10 +1765,16 @@ export default class UserRepository extends CommonRepository<UsersModel> {
 
   // ---------- CREATE ----------
   async createNews(data: any) {
+    if (data.status == 1 || data.status == 3) {
+      data.published_At = new Date();
+    } else {
+      data.published_At = null;
+    }
+
     const sql = `
     INSERT INTO news_master 
-    (title, description, slug, image_url, banner_image_url, status, created_by, updated_by, meta_title, keywords, meta_desription, quotes_words,author_name,alt_img,alt_banner_img, category_type, video_url, subtitle)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    (title, description, slug, image_url, banner_image_url, status, created_by, updated_by, meta_title, keywords, meta_desription, quotes_words,author_name,alt_img,alt_banner_img, category_type, video_url, subtitle, published_At)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `;
 
     const values = [
@@ -1773,6 +1796,7 @@ export default class UserRepository extends CommonRepository<UsersModel> {
       data.category_type,
       data.video_url ?? null,
       data.subtitle,
+      data.published_At,
     ];
 
     const conn = await this.db.connectMysql();
@@ -1792,12 +1816,19 @@ export default class UserRepository extends CommonRepository<UsersModel> {
 
     // 1️⃣ Fetch existing row to know old image
     const [oldRows]: any = await conn.execute(
-      "SELECT image_url, banner_image_url FROM news_master WHERE id = ?",
+      "SELECT image_url, banner_image_url, status, published_At FROM news_master WHERE id = ?",
       [id]
     );
 
     const oldImage = oldRows[0]?.image_url || null;
     const oldBannerImage = oldRows[0]?.banner_image_url || null;
+    const oldStatus = oldRows[0]?.status || null;
+
+    if ((data.status == 1 || data.status == 3) && oldStatus == 4) {
+      data.published_At = new Date();
+    } else {
+      data.published_At = oldRows[0]?.published_At;
+    }
 
     // 2️⃣ If no new image passed, keep old image
     if (!data.image_url) {
@@ -1854,7 +1885,8 @@ export default class UserRepository extends CommonRepository<UsersModel> {
         alt_banner_img = ?,
         category_type = ?,
         video_url = ?,
-        subtitle = ?
+        subtitle = ?,
+        published_At = ?
     WHERE id = ?
   `;
 
@@ -1875,6 +1907,7 @@ export default class UserRepository extends CommonRepository<UsersModel> {
       data.category_type,
       data.video_url ?? null,
       data.subtitle,
+      data.published_At,
       id,
     ];
 
