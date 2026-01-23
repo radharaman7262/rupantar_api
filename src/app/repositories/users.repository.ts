@@ -2227,6 +2227,24 @@ export default class UserRepository extends CommonRepository<UsersModel> {
 
   // ---------- CREATE USER ----------
   async createUser(data: any) {
+    const connection = await this.db.connectMysql();
+
+    const [rows]: any = await connection.execute(
+      `SELECT id, email, fullName 
+      FROM usermaster 
+      WHERE email = ? OR fullName = ?
+      LIMIT 1`,
+      [data.email, data.username]
+    );
+
+    if (rows[0].email == data.email) {
+      throw new Error("Email already exists.");
+    }
+
+    if (rows[0].fullName == data.username) {
+      throw new Error("Username already exists.");
+    }
+
     const conn = await this.db.connectMysql();
 
     const insertSql = `
