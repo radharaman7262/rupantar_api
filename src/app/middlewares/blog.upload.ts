@@ -16,7 +16,13 @@ export const storage = multer.diskStorage({
     cb(null, file.fieldname + "-" + uniqueSuffix);
   },
 });
-export const uploadBlog = multer({ storage: storage });
+export const uploadBlog = multer({
+  storage: storage,
+  limits: {
+    fieldSize: 50 * 1024 * 1024, // 50MB for description (Base64 HTML)
+    fileSize: 20 * 1024 * 1024, // 20MB per uploaded file (image/pdf)
+  },
+});
 
 // const blogDir = path.join(__dirname, "../uploads/blogs");
 
