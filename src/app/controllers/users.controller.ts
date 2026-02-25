@@ -141,7 +141,7 @@ export default class UsersController extends BaseController {
         email,
         phone,
         message,
-        departmentId
+        departmentId,
       );
       return res.status(200).json({
         isSuccess: true,
@@ -178,7 +178,7 @@ export default class UsersController extends BaseController {
   @POST()
   async postSubmitResumeAsync(
     req: Request & { file?: Express.Multer.File },
-    res: Response
+    res: Response,
   ): Promise<any> {
     try {
       // const image = req.files.path;
@@ -217,7 +217,7 @@ export default class UsersController extends BaseController {
       const { username, password } = req.body;
       const loggedIn = await this.usersService.postLoginAsync(
         username,
-        password
+        password,
       );
 
       if (!loggedIn) {
@@ -288,7 +288,7 @@ export default class UsersController extends BaseController {
   @POST()
   async postAddContentAsync(
     req: Request & { file?: Express.Multer.File; user?: { id: number } },
-    res: Response
+    res: Response,
   ): Promise<any> {
     try {
       const user = req.user;
@@ -317,7 +317,7 @@ export default class UsersController extends BaseController {
 
         const compressedPath = imagePath.replace(
           /(\.[\w\d_-]+)$/i,
-          "-compressed.jpeg"
+          "-compressed.jpeg",
         );
 
         await sharp(imagePath).jpeg({ quality: 70 }).toFile(compressedPath);
@@ -438,7 +438,7 @@ export default class UsersController extends BaseController {
       const users = await this.usersService.deleteContentAsync(
         type,
         id,
-        status
+        status,
       );
       return res.status(200).json({
         isSuccess: true,
@@ -489,7 +489,7 @@ export default class UsersController extends BaseController {
   @PATCH()
   async editContentAsync(
     req: Request & { user?: { id: number } },
-    res: Response
+    res: Response,
   ): Promise<any> {
     try {
       const user = req.user;
@@ -546,7 +546,7 @@ export default class UsersController extends BaseController {
             data,
             type,
             id,
-            adminId
+            adminId,
           );
 
           return res.status(200).json({
@@ -571,7 +571,7 @@ export default class UsersController extends BaseController {
           data,
           type,
           id,
-          adminId
+          adminId,
         );
       }
       return res.status(200).json({
@@ -593,7 +593,7 @@ export default class UsersController extends BaseController {
   @POST()
   async postAddPageAsync(
     req: Request & { user?: { id: number } },
-    res: Response
+    res: Response,
   ): Promise<any> {
     try {
       const user = req.user;
@@ -624,7 +624,7 @@ export default class UsersController extends BaseController {
   @POST()
   async postAddTypeAsync(
     req: Request & { user?: { id: number } },
-    res: Response
+    res: Response,
   ): Promise<any> {
     try {
       const user = req.user;
@@ -703,7 +703,7 @@ export default class UsersController extends BaseController {
   @POST()
   async postReportAsync(
     req: Request & { file?: Express.Multer.File },
-    res: Response
+    res: Response,
   ): Promise<any> {
     try {
       const page_id = req.params.page_id as string;
@@ -735,7 +735,7 @@ export default class UsersController extends BaseController {
       const result = await this.usersService.postReportAsync(
         page_id,
         parsedDataArray,
-        reportFile
+        reportFile,
       );
 
       return res.status(200).json({
@@ -784,7 +784,7 @@ export default class UsersController extends BaseController {
   @PUT()
   async updateReportAsync(
     req: Request & { file?: Express.Multer.File },
-    res: Response
+    res: Response,
   ): Promise<any> {
     try {
       const page_id = req.params.page_id as string;
@@ -821,7 +821,7 @@ export default class UsersController extends BaseController {
         const finalDir = `uploads/reports/${fileName.toUpperCase()}`;
         const finalPath = path.join(
           finalDir,
-          `${fileName.toUpperCase()}_REPORT.pdf`
+          `${fileName.toUpperCase()}_REPORT.pdf`,
         );
 
         fs.mkdirSync(finalDir, { recursive: true });
@@ -833,7 +833,7 @@ export default class UsersController extends BaseController {
       const result = await this.usersService.updateReportAsync(
         page_id,
         parsedDataArray,
-        reportFile
+        reportFile,
       );
 
       return res.status(200).json({
@@ -877,7 +877,7 @@ export default class UsersController extends BaseController {
   @POST()
   async updatePasswordAsync(
     req: Request & { user?: { id: number } },
-    res: Response
+    res: Response,
   ): Promise<any> {
     try {
       const userId = req.user?.id;
@@ -885,7 +885,7 @@ export default class UsersController extends BaseController {
       const changedPasssword = await this.usersService.updatePasswordAsync(
         userId,
         oldPassword,
-        newPassword
+        newPassword,
       );
 
       return res.status(200).json({
@@ -1043,7 +1043,7 @@ export default class UsersController extends BaseController {
         pageId,
         title,
         description,
-        keywords
+        keywords,
       );
 
       console.log(result);
@@ -1099,7 +1099,7 @@ export default class UsersController extends BaseController {
   @POST()
   async postAddFooterContent(
     req: Request & { file?: Express.Multer.File },
-    res: Response
+    res: Response,
   ): Promise<any> {
     try {
       //const user = req.user;
@@ -1349,7 +1349,7 @@ export default class UsersController extends BaseController {
       const adminId = 1;
       const category = await this.usersService.createCategory(
         req.body,
-        adminId
+        adminId,
       );
       res.status(201).json({ isSuccess: true, data: category });
     } catch (error: any) {
@@ -1373,7 +1373,7 @@ export default class UsersController extends BaseController {
   async getCategoryById(req: Request, res: Response) {
     try {
       const category = await this.usersService.getCategoryById(
-        Number(req.params.id)
+        Number(req.params.id),
       );
       res.status(200).json({ isSuccess: true, data: category });
     } catch (error: any) {
@@ -1390,7 +1390,7 @@ export default class UsersController extends BaseController {
       const category = await this.usersService.updateCategory(
         Number(req.params.id),
         req.body,
-        adminId
+        adminId,
       );
       res.status(200).json({ isSuccess: true, data: category });
     } catch (error: any) {
@@ -1406,7 +1406,7 @@ export default class UsersController extends BaseController {
       const adminId = 1;
       const result = await this.usersService.softDeleteCategory(
         Number(req.params.id),
-        adminId
+        adminId,
       );
       res.status(200).json({ isSuccess: true, data: result });
     } catch (error: any) {
@@ -1419,7 +1419,7 @@ export default class UsersController extends BaseController {
   async getCategoryTypes(req: Request, res: Response) {
     try {
       const data = await this.usersService.getAllCategoryTypes(
-        req.query.module
+        req.query.module,
       );
       res.status(200).json({ isSuccess: true, data });
     } catch (error: any) {
@@ -1432,7 +1432,7 @@ export default class UsersController extends BaseController {
   async getCategoryTypesById(req: Request, res: Response) {
     try {
       const category = await this.usersService.getCategoryTypesById(
-        Number(req.params.id)
+        Number(req.params.id),
       );
       res.status(200).json({ isSuccess: true, data: category });
     } catch (error: any) {
@@ -1779,7 +1779,7 @@ export default class UsersController extends BaseController {
       const result = await this.usersService.blogsStatusUpdate(
         id,
         status,
-        updated_by
+        updated_by,
       );
 
       return res.json({
@@ -1810,7 +1810,7 @@ export default class UsersController extends BaseController {
       const result = await this.usersService.newsStatusUpdate(
         id,
         status,
-        updated_by
+        updated_by,
       );
 
       return res.json({
@@ -2122,7 +2122,7 @@ export default class UsersController extends BaseController {
       const result = await this.usersService.socialMediaStatusUpdate(
         id,
         status,
-        updated_by
+        updated_by,
       );
 
       return res.json({
@@ -2259,6 +2259,19 @@ export default class UsersController extends BaseController {
       await this.usersService.deleteUser(id);
 
       return res.json({ isSuccess: true, message: "User deleted" });
+    } catch (err: any) {
+      return res.status(400).json({ isSuccess: false, message: err.message });
+    }
+  }
+
+  // ----- LATEST AT RUPANTAR -----
+  @route("/latest-section")
+  @GET()
+  async getLatestAtRupantar(req: Request, res: Response) {
+    try {
+      const data = await this.usersService.getLatestAtRupantar();
+
+      return res.json({ isSuccess: true, data });
     } catch (err: any) {
       return res.status(400).json({ isSuccess: false, message: err.message });
     }
