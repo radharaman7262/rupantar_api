@@ -109,7 +109,7 @@ export default class UsersService extends BaseService {
     email: string,
     phone: string,
     message: string,
-    departmentId: any
+    departmentId: any,
   ) {
     const full_name = `${first_name} ${last_name}`;
 
@@ -134,9 +134,8 @@ export default class UsersService extends BaseService {
       throw new Error("All fields are mandatory");
     }
 
-    const validDepartment = await this.usersRepository.getDepartmentById(
-      departmentId
-    );
+    const validDepartment =
+      await this.usersRepository.getDepartmentById(departmentId);
     if (validDepartment.length === 0) {
       throw new Error("Invalid department ID.");
     }
@@ -163,7 +162,7 @@ export default class UsersService extends BaseService {
       email,
       phone,
       message,
-      departmentId
+      departmentId,
     );
   }
 
@@ -453,14 +452,14 @@ export default class UsersService extends BaseService {
     data: any,
     type: string,
     id: string,
-    adminId: number
+    adminId: number,
   ) {
     try {
       return await this.usersRepository.editContentWithoutImage(
         data,
         type,
         id,
-        adminId
+        adminId,
       );
     } catch (error) {
       throw error;
@@ -521,7 +520,7 @@ export default class UsersService extends BaseService {
       return await this.usersRepository.postReport(
         page_id,
         dataArray,
-        reportFile
+        reportFile,
       );
     } catch (error) {
       throw error;
@@ -551,7 +550,7 @@ export default class UsersService extends BaseService {
       return await this.usersRepository.updateReport(
         page_id,
         dataArray,
-        reportFile
+        reportFile,
       );
     } catch (error) {
       throw error;
@@ -568,7 +567,7 @@ export default class UsersService extends BaseService {
   async updatePasswordAsync(
     userId: number,
     oldPassword: string,
-    newPassword: string
+    newPassword: string,
   ) {
     try {
       if (!oldPassword || !newPassword) {
@@ -678,14 +677,14 @@ export default class UsersService extends BaseService {
     pageId: string,
     title: string,
     description: string,
-    keywords: any
+    keywords: any,
   ) {
     try {
       return await this.usersRepository.updateSeoData(
         pageId,
         title,
         description,
-        keywords
+        keywords,
       );
     } catch (error) {
       throw error;
@@ -1000,7 +999,7 @@ export default class UsersService extends BaseService {
       return await this.usersRepository.blogsStatusUpdate(
         id,
         status,
-        updated_by
+        updated_by,
       );
     } catch (error) {
       throw error;
@@ -1012,7 +1011,7 @@ export default class UsersService extends BaseService {
       return await this.usersRepository.newsStatusUpdate(
         id,
         status,
-        updated_by
+        updated_by,
       );
     } catch (error) {
       throw error;
@@ -1079,13 +1078,13 @@ export default class UsersService extends BaseService {
   async socialMediaStatusUpdate(
     id: number,
     status: number,
-    updated_by: number
+    updated_by: number,
   ) {
     try {
       return await this.usersRepository.socialMediaStatusUpdate(
         id,
         status,
-        updated_by
+        updated_by,
       );
     } catch (error) {
       throw error;
@@ -1153,7 +1152,7 @@ export default class UsersService extends BaseService {
   async sendUserCredentialsEmail(
     email: string,
     username: string,
-    password: string
+    password: string,
   ) {
     const subject = "Your Account Credentials";
 
@@ -1205,7 +1204,7 @@ export default class UsersService extends BaseService {
     await this.sendUserCredentialsEmail(
       data.email,
       data.username,
-      plainPassword
+      plainPassword,
     );
 
     return result;
@@ -1213,5 +1212,25 @@ export default class UsersService extends BaseService {
 
   async deleteUser(id: number) {
     return await this.usersRepository.deleteUser(id);
+  }
+
+  async getLatestAtRupantar() {
+    const data = await this.usersRepository.getLatestAtRupantar();
+    const imageURL = process.env.IMAGE_URL || "";
+
+    for (const key in data) {
+      const item = data[key];
+      if (!item) continue;
+
+      if (item.image_url) {
+        item.image_url = imageURL + item.image_url;
+      }
+
+      if (item.banner_image_url) {
+        item.banner_image_url = imageURL + item.banner_image_url;
+      }
+    }
+
+    return data;
   }
 }

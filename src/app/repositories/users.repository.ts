@@ -25,7 +25,7 @@ export default class UserRepository extends CommonRepository<UsersModel> {
       // const [pagesResult]: any = await connection.execute(`SELECT DISTINCT(page) FROM content_master`);
       // console.log(pagesResult)
       const [pagesResult]: any = await connection.execute(
-        `SELECT slug FROM page_master`
+        `SELECT slug FROM page_master`,
       );
       // console.log(pagesResult)
       const existingPages = pagesResult.map((row: any) => row.slug);
@@ -38,7 +38,7 @@ export default class UserRepository extends CommonRepository<UsersModel> {
 
         const [typesResult]: any = await connection.execute(
           `SELECT DISTINCT(types) FROM content_master WHERE page = ? `,
-          [page]
+          [page],
         );
         const existingTypes = typesResult.map((row: any) => row.types);
 
@@ -46,11 +46,11 @@ export default class UserRepository extends CommonRepository<UsersModel> {
           if (page === "initiatives_ziiei" && type === "related_blogs") {
             const [contentData]: any = await connection.execute(
               TodayWinStudentDetailsResponse + ` AND types = ?`,
-              [page, type]
+              [page, type],
             );
             const newData = contentData.map((item: any) => {
               const match = ziiei_blogs_casestudy.find(
-                (entry) => entry.related_blogs === item.id
+                (entry) => entry.related_blogs === item.id,
               );
 
               return {
@@ -183,7 +183,7 @@ export default class UserRepository extends CommonRepository<UsersModel> {
     email: string,
     phone: string,
     message: string,
-    departmentId: any
+    departmentId: any,
   ): Promise<any> {
     try {
       const ContactDetails = `INSERT INTO contact_master (full_name,email,phone,message,departmentId) VALUES (?,?,?,?,?) `;
@@ -516,7 +516,7 @@ export default class UserRepository extends CommonRepository<UsersModel> {
   async deleteAdminContent(
     type: string,
     id: string,
-    status: string
+    status: string,
   ): Promise<any> {
     try {
       let deleteById;
@@ -574,7 +574,7 @@ export default class UserRepository extends CommonRepository<UsersModel> {
     data: any,
     type: string,
     id: string,
-    adminId: number
+    adminId: number,
   ): Promise<any> {
     try {
       let query = "";
@@ -613,7 +613,7 @@ export default class UserRepository extends CommonRepository<UsersModel> {
     data: any,
     type: string,
     id: string,
-    adminId: number
+    adminId: number,
   ): Promise<any> {
     try {
       let query = "";
@@ -735,7 +735,7 @@ export default class UserRepository extends CommonRepository<UsersModel> {
   async postReport(
     page_id: string,
     dataArray: any,
-    reportFile: any
+    reportFile: any,
   ): Promise<any> {
     try {
       const insertReportData = dataArray.map((item) => {
@@ -789,7 +789,7 @@ export default class UserRepository extends CommonRepository<UsersModel> {
   async updateReport(
     page_id: string,
     dataArray: any,
-    reportFile: any
+    reportFile: any,
   ): Promise<any> {
     try {
       const updateReportData = dataArray.map((item) => {
@@ -938,7 +938,7 @@ export default class UserRepository extends CommonRepository<UsersModel> {
     pageId: string,
     title: string,
     description: string,
-    keywords: any
+    keywords: any,
   ): Promise<any> {
     try {
       const pageData = await this.getSeoDataByPageId(pageId);
@@ -1141,7 +1141,7 @@ export default class UserRepository extends CommonRepository<UsersModel> {
 
     const [rows]: any = await conn.execute(
       "SELECT * FROM partner_logo WHERE id = ?",
-      [result.insertId]
+      [result.insertId],
     );
 
     return rows[0];
@@ -1163,7 +1163,7 @@ export default class UserRepository extends CommonRepository<UsersModel> {
     if (result.affectedRows > 0) {
       const [rows]: any = await conn.execute(
         "SELECT * FROM partner_logo WHERE id = ?",
-        [data.id]
+        [data.id],
       );
       return rows[0];
     } else {
@@ -1174,7 +1174,7 @@ export default class UserRepository extends CommonRepository<UsersModel> {
   async getPartnerLogo() {
     const conn = await this.db.connectMysql();
     const [rows] = await conn.execute(
-      "SELECT * FROM partner_logo WHERE status = 1"
+      "SELECT * FROM partner_logo WHERE status = 1",
     );
     return rows;
   }
@@ -1189,7 +1189,7 @@ export default class UserRepository extends CommonRepository<UsersModel> {
 
     const [rows]: any = await this.db.execute(
       "SELECT * FROM stats_master WHERE id = ?",
-      [result.insertId]
+      [result.insertId],
     );
     return rows[0];
   }
@@ -1209,7 +1209,7 @@ export default class UserRepository extends CommonRepository<UsersModel> {
     if (result.affectedRows > 0) {
       const [rows]: any = await conn.execute(
         "SELECT * FROM stats_master WHERE id = ?",
-        [data.id]
+        [data.id],
       );
       return rows[0];
     } else {
@@ -1242,7 +1242,7 @@ export default class UserRepository extends CommonRepository<UsersModel> {
     const conn = await this.db.connectMysql();
     const [rows]: any = await conn.execute(
       `SELECT * FROM category_master WHERE id = ?`,
-      [id]
+      [id],
     );
     return rows[0];
   }
@@ -1275,7 +1275,7 @@ export default class UserRepository extends CommonRepository<UsersModel> {
     const conn = await this.db.connectMysql();
     const [rows]: any = await conn.execute(
       `SELECT * FROM category_type_master WHERE status = 1 AND module = ? ORDER BY id DESC`,
-      [module]
+      [module],
     );
     return rows;
   }
@@ -1284,7 +1284,7 @@ export default class UserRepository extends CommonRepository<UsersModel> {
     const conn = await this.db.connectMysql();
     const [rows]: any = await conn.execute(
       `SELECT * FROM category_type_master WHERE id = ?`,
-      [id]
+      [id],
     );
     return rows[0];
   }
@@ -1442,7 +1442,7 @@ export default class UserRepository extends CommonRepository<UsersModel> {
 
     const [rows]: any = await conn.execute(
       "SELECT * FROM blog_master WHERE id = ?",
-      [result.insertId]
+      [result.insertId],
     );
 
     return rows[0];
@@ -1455,7 +1455,7 @@ export default class UserRepository extends CommonRepository<UsersModel> {
     // 1️⃣ Fetch existing row to know old image
     const [oldRows]: any = await conn.execute(
       "SELECT image_url, banner_image_url, pdf_url, status, published_At FROM blog_master WHERE id = ?",
-      [id]
+      [id],
     );
 
     const oldImage = oldRows[0]?.image_url || null;
@@ -1557,7 +1557,7 @@ export default class UserRepository extends CommonRepository<UsersModel> {
 
     const [rows]: any = await conn.execute(
       "SELECT * FROM blog_master WHERE id = ?",
-      [id]
+      [id],
     );
 
     return rows[0];
@@ -1569,7 +1569,7 @@ export default class UserRepository extends CommonRepository<UsersModel> {
 
     const [oldRows]: any = await conn.execute(
       "SELECT image_url FROM blog_master WHERE id = ?",
-      [id]
+      [id],
     );
 
     const oldImage = oldRows[0]?.image_url;
@@ -1589,7 +1589,7 @@ export default class UserRepository extends CommonRepository<UsersModel> {
     const conn = await this.db.connectMysql();
     const [rows]: any = await conn.execute(
       "SELECT * FROM blog_master WHERE id = ?",
-      [id]
+      [id],
     );
     return rows[0] || null;
   }
@@ -1598,7 +1598,7 @@ export default class UserRepository extends CommonRepository<UsersModel> {
   async getAllBlogs() {
     const conn = await this.db.connectMysql();
     const [rows]: any = await conn.execute(
-      "SELECT * FROM blog_master ORDER BY created_At DESC"
+      "SELECT * FROM blog_master ORDER BY created_At DESC",
     );
     return rows;
   }
@@ -1617,7 +1617,7 @@ export default class UserRepository extends CommonRepository<UsersModel> {
 
     const [rows]: any = await conn.execute(
       "SELECT id, view_count FROM blog_master WHERE id = ?",
-      [id]
+      [id],
     );
 
     return rows[0];
@@ -1628,7 +1628,7 @@ export default class UserRepository extends CommonRepository<UsersModel> {
 
     const [rows]: any = await conn.execute(
       "SELECT * FROM blog_master WHERE slug = ? LIMIT 1",
-      [slug]
+      [slug],
     );
 
     return rows[0] || null;
@@ -1687,7 +1687,7 @@ export default class UserRepository extends CommonRepository<UsersModel> {
       const conn = await this.db.connectMysql();
       const [rows]: any = await conn.execute(
         "SELECT * FROM news_master WHERE id = ?",
-        [id]
+        [id],
       );
 
       if (!rows || rows.length === 0) {
@@ -1702,7 +1702,7 @@ export default class UserRepository extends CommonRepository<UsersModel> {
   async blogsStatusUpdate(
     id: number,
     status: number,
-    updated_by: number
+    updated_by: number,
   ): Promise<any> {
     try {
       let query = "";
@@ -1734,7 +1734,7 @@ export default class UserRepository extends CommonRepository<UsersModel> {
   async newsStatusUpdate(
     id: number,
     status: number,
-    updated_by: number
+    updated_by: number,
   ): Promise<any> {
     try {
       let query = "";
@@ -1804,7 +1804,7 @@ export default class UserRepository extends CommonRepository<UsersModel> {
 
     const [rows]: any = await conn.execute(
       "SELECT * FROM news_master WHERE id = ?",
-      [result.insertId]
+      [result.insertId],
     );
 
     return rows[0];
@@ -1817,7 +1817,7 @@ export default class UserRepository extends CommonRepository<UsersModel> {
     // 1️⃣ Fetch existing row to know old image
     const [oldRows]: any = await conn.execute(
       "SELECT image_url, banner_image_url, status, published_At FROM news_master WHERE id = ?",
-      [id]
+      [id],
     );
 
     const oldImage = oldRows[0]?.image_url || null;
@@ -1915,7 +1915,7 @@ export default class UserRepository extends CommonRepository<UsersModel> {
 
     const [rows]: any = await conn.execute(
       "SELECT * FROM news_master WHERE id = ?",
-      [id]
+      [id],
     );
 
     return rows[0];
@@ -1927,7 +1927,7 @@ export default class UserRepository extends CommonRepository<UsersModel> {
 
     const [oldRows]: any = await conn.execute(
       "SELECT image_url FROM news_master WHERE id = ?",
-      [id]
+      [id],
     );
 
     const oldImage = oldRows[0]?.image_url;
@@ -1947,7 +1947,7 @@ export default class UserRepository extends CommonRepository<UsersModel> {
     const [pages]: any = await conn.execute(
       `SELECT sm.*, ct.name as category_type_name FROM social_media_master sm
        INNER JOIN category_type_master ct ON sm.category_type_id = ct.id
-       ORDER BY sm.id desc`
+       ORDER BY sm.id desc`,
     );
     return pages;
   }
@@ -1958,7 +1958,7 @@ export default class UserRepository extends CommonRepository<UsersModel> {
     const [deactivatingRows]: any = await connection.execute(
       `UPDATE social_media_master 
         set status = 1
-        where status = 3;`
+        where status = 3;`,
     );
 
     const sql = `
@@ -1985,7 +1985,7 @@ export default class UserRepository extends CommonRepository<UsersModel> {
 
     const [rows]: any = await conn.execute(
       "SELECT * FROM social_media_master WHERE id = ?",
-      [result.insertId]
+      [result.insertId],
     );
 
     return rows[0];
@@ -1997,7 +1997,7 @@ export default class UserRepository extends CommonRepository<UsersModel> {
       `SELECT *, ct.name  FROM social_media_master sm
        INNER JOIN category_type_master ct ON sm.category_type_id = ct.id
        WHERE sm.id = ?`,
-      [id]
+      [id],
     );
     return rows[0] || null;
   }
@@ -2008,7 +2008,7 @@ export default class UserRepository extends CommonRepository<UsersModel> {
     const [deactivatingRows]: any = await connection.execute(
       `UPDATE social_media_master 
         set status = 1
-        where status = 3;`
+        where status = 3;`,
     );
 
     const conn = await this.db.connectMysql();
@@ -2016,7 +2016,7 @@ export default class UserRepository extends CommonRepository<UsersModel> {
     // 1️⃣ Fetch existing row to know old image
     const [oldRows]: any = await conn.execute(
       "SELECT image_url FROM social_media_master WHERE id = ?",
-      [id]
+      [id],
     );
 
     const oldImage = oldRows[0]?.image_url || null;
@@ -2061,7 +2061,7 @@ export default class UserRepository extends CommonRepository<UsersModel> {
 
     const [rows]: any = await conn.execute(
       "SELECT * FROM social_media_master WHERE id = ?",
-      [id]
+      [id],
     );
 
     return rows[0];
@@ -2079,7 +2079,7 @@ export default class UserRepository extends CommonRepository<UsersModel> {
   async socialMediaStatusUpdate(
     id: number,
     status: number,
-    updated_by: number
+    updated_by: number,
   ): Promise<any> {
     try {
       let query = "";
@@ -2088,7 +2088,7 @@ export default class UserRepository extends CommonRepository<UsersModel> {
 
       if (status === 3) {
         const [rows]: any = await conn.execute(
-          "SELECT COUNT(*) AS count FROM social_media_master WHERE status = 3"
+          "SELECT COUNT(*) AS count FROM social_media_master WHERE status = 3",
         );
         console.log(rows[0].count);
 
@@ -2115,7 +2115,7 @@ export default class UserRepository extends CommonRepository<UsersModel> {
   async getRole() {
     const conn = await this.db.connectMysql();
     const [rows]: any = await conn.execute(
-      `SELECT * FROM rolemaster WHERE status = 1 ORDER BY id`
+      `SELECT * FROM rolemaster WHERE status = 1 ORDER BY id`,
     );
     return rows;
   }
@@ -2158,7 +2158,7 @@ export default class UserRepository extends CommonRepository<UsersModel> {
   async getAllPages() {
     const conn = await this.db.connectMysql();
     const [pages]: any = await conn.execute(
-      `SELECT id,name,slug FROM page_master ORDER BY id`
+      `SELECT id,name,slug FROM page_master ORDER BY id`,
     );
     return pages;
   }
@@ -2170,14 +2170,14 @@ export default class UserRepository extends CommonRepository<UsersModel> {
     // Check if mapping exists
     const [rows]: any = await conn.execute(
       `SELECT id FROM rolepagemapping WHERE roleId = ? AND pageId = ?`,
-      [data.roleId, data.pageId]
+      [data.roleId, data.pageId],
     );
 
     // If exists → DELETE
     if (rows.length > 0) {
       await conn.execute(
         `DELETE FROM rolepagemapping WHERE roleId = ? AND pageId = ?`,
-        [data.roleId, data.pageId]
+        [data.roleId, data.pageId],
       );
       return {
         action: "Deleted",
@@ -2205,7 +2205,7 @@ export default class UserRepository extends CommonRepository<UsersModel> {
 
     const [inserted]: any = await conn.execute(
       `SELECT * FROM rolepagemapping WHERE id = ?`,
-      [result.insertId]
+      [result.insertId],
     );
 
     return {
@@ -2220,7 +2220,7 @@ export default class UserRepository extends CommonRepository<UsersModel> {
     const [rows]: any = await conn.execute(
       `SELECT um.id, um.roleID, rm.name as role, um.fullName, um.email FROM usermaster um
       INNER JOIN rolemaster rm ON rm.id = um.roleId
-      ORDER BY id;`
+      ORDER BY id;`,
     );
     return rows;
   }
@@ -2234,7 +2234,7 @@ export default class UserRepository extends CommonRepository<UsersModel> {
       FROM usermaster 
       WHERE email = ? OR fullName = ?
       LIMIT 1`,
-      [data.email, data.username]
+      [data.email, data.username],
     );
 
     if (rows[0].email == data.email) {
@@ -2279,5 +2279,49 @@ export default class UserRepository extends CommonRepository<UsersModel> {
     const [result]: any = await conn.execute(sql, [id]);
 
     return result.affectedRows > 0;
+  }
+
+  // ---------- LATEST AT RUPANTAR ----------
+  async getLatestAtRupantar() {
+    const conn = await this.db.connectMysql();
+
+    try {
+      const [news]: any = await conn.execute(
+        `SELECT n.*,
+       ct.name AS category_type_name
+       FROM news_master n
+       INNER JOIN category_type_master ct ON n.category_type = ct.id
+      WHERE 1=1
+       ORDER BY created_At DESC
+       LIMIT 1`,
+      );
+
+      const [blogs]: any = await conn.execute(
+        `SELECT c.name AS category_name,
+        ct.name AS category_type_name,
+       b.*
+      FROM blog_master b
+      INNER JOIN category_master c ON b.category_Id = c.id
+      INNER JOIN category_type_master ct ON b.category_type_id = ct.id
+      WHERE 1=1
+       ORDER BY created_At DESC
+       LIMIT 1`,
+      );
+
+      const [social]: any = await conn.execute(
+        `SELECT sm.*, ct.name as category_type_name FROM social_media_master sm
+       INNER JOIN category_type_master ct ON sm.category_type_id = ct.id
+       ORDER BY createdAt DESC
+       LIMIT 1`,
+      );
+
+      return {
+        news: news[0] || null,
+        blog: blogs[0] || null,
+        socialMedia: social[0] || null,
+      };
+    } catch (error) {
+      throw error;
+    }
   }
 }
