@@ -12,5 +12,4 @@ export default {
   plugins: ["@typescript-eslint"],
   rules: {},
 };
-
-// hello 
+// he
